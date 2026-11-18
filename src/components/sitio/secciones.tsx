@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { propsCaratula } from '@/lib/caratula';
 import { cuposTexto, etiquetaFecha, partes, peso } from '@/lib/format';
-import { PASOS, RESENAS, preguntas } from '@/lib/contenido';
+import { PASOS, POLITICA, PREGUNTAS, RESENAS } from '@/lib/contenido';
 import type { AjustesPublicos, Curso, Fecha } from '@/lib/tipos';
 import { Caratula } from '../Caratula';
 import { Boletin } from './Boletin';
@@ -60,7 +60,7 @@ export function Pie({ aj }: { aj: AjustesPublicos }) {
         </div>
         <p className="copy">
           <span>© 2026 Moda con Steph. Todos los derechos reservados.</span>
-          <span className="copy-links"><Link href="/privacidad">Política de privacidad</Link><Link href="/cookies">Política de cookies</Link></span>
+          <span className="copy-links"><Link href="/politica-de-cambios">Cambios y cancelaciones</Link><Link href="/privacidad">Política de privacidad</Link><Link href="/cookies">Política de cookies</Link></span>
         </p>
       </div>
     </footer>
@@ -136,7 +136,7 @@ export function Portada({ catalogo }: { catalogo: Curso[] }) {
           <div className="glass">
             {prox ? (
               <>
-                <p className="g-label">Tu próximo turno</p>
+                <p className="g-label">Tu próxima clase</p>
                 <div className="g-date"><span className="g-num">{p!.num}</span><span className="g-m"><b>{p!.diaLargo}</b>{p!.mesLargo} · {prox.fecha.hora}</span></div>
                 <h2 className="g-title">{prox.curso.nombre}</h2>
                 <p className="g-meta">{prox.curso.lugar} · grupo de hasta {prox.fecha.cupo} alumnas</p>
@@ -169,7 +169,7 @@ export function Agenda({ catalogo }: { catalogo: Curso[] }) {
       <div className="wrap">
         <p className="eyebrow">Agenda</p>
         <h2 style={{ marginTop: 10 }}>Próximas fechas</h2>
-        <p className="sec-sub">Cada lugar es una luz: las que siguen encendidas están disponibles. Los lugares se actualizan solos con cada reserva.</p>
+        <p className="sec-sub">Cada lugar es una luz. Las que permanecen encendidas indican los lugares disponibles. La disponibilidad se actualiza automáticamente con cada reserva.</p>
         <div className="sheet">
           {filas.map(({ curso, fecha }) => {
             const p = partes(fecha.inicio);
@@ -185,7 +185,7 @@ export function Agenda({ catalogo }: { catalogo: Curso[] }) {
             );
           })}
           <div className="sheet-wait">
-            <p><b>{filas.length ? '¿Ninguna fecha te sirve?' : 'Todavía no hay fechas abiertas.'}</b> Dejá tu mail y te avisamos apenas se abra la próxima.</p>
+            <p><b>{filas.length ? '¿No encontraste una fecha ideal para vos?' : 'Todavía no hay fechas abiertas.'}</b> Dejanos tu mail y te avisamos en cuanto haya propuestas disponibles.</p>
             <Boletin origen="espera" ok="Listo, te avisamos cuando abra la próxima fecha." boton="Avisarme" />
           </div>
         </div>
@@ -229,7 +229,7 @@ export function Cursos({ catalogo }: { catalogo: Curso[] }) {
       <div className="wrap">
         <p className="eyebrow">Propuestas</p>
         <h2 style={{ marginTop: 10 }}>Cursos y sesiones</h2>
-        <p className="sec-sub">Para aprender en grupo o a tu medida, en el estudio o desde tu casa.</p>
+        <p className="sec-sub">Experiencias para aprender y descubrir a tu ritmo, en grupo o de forma personalizada, en el estudio o desde casa.</p>
         <FiltroCursos>{catalogo.filter((c) => c.kind !== 'regalo').map((c) => <TarjetaCurso key={c.id} c={c} />)}</FiltroCursos>
       </div>
     </section>
@@ -293,7 +293,7 @@ export function Regalo({ catalogo }: { catalogo: Curso[] }) {
         </div>
         <div>
           <p className="eyebrow">Regalá experiencias</p>
-          <h2>Un regalo para aprender, no para guardar en un cajón.</h2>
+          <h2>Regalá una experiencia para aprender, disfrutar y recordar.</h2>
           <p>Ideal para cumpleaños, aniversarios, celebraciones especiales o simplemente para sorprender a alguien con un momento único.</p>
           <ul><li>La recibe por mail, con tu mensaje.</li><li>Vos elegís cuándo se la enviamos.</li><li>Ella elige su fecha cuando quiera.</li></ul>
           <ReservarBtn slug={g.slug} className="btn dark">Regalar una experiencia</ReservarBtn>
@@ -310,10 +310,10 @@ export function Preguntas({ aj }: { aj: AjustesPublicos }) {
         <div>
           <p className="eyebrow">Preguntas frecuentes</p>
           <h2 style={{ marginTop: 10 }}>Antes de reservar</h2>
-          <div className="news"><h3>Tips de color y nuevas fechas</h3><p>Una vez por semana, en tu mail.</p>
+          <div className="news"><h3>Inspiración, color y novedades</h3><p>Recibí consejos de colorimetría, tips de maquillaje y nuevas fechas de nuestros encuentros.</p>
             <Boletin origen="web" ok="Listo, ya estás en la lista." boton="Suscribirme" claro /></div>
         </div>
-        <div className="acc">{preguntas(aj.politicaCambios).map((x) => <details key={x.q}><summary>{x.q}</summary><p>{x.a}</p></details>)}</div>
+        <div className="acc">{PREGUNTAS.map((x) => <details key={x.q}><summary>{x.q}</summary>{x.a.map((p, i) => <p key={i}>{p === POLITICA ? <>Podés consultar todos los detalles en nuestra <Link href="/politica-de-cambios">Política de cambios y cancelaciones</Link>.</> : p}</p>)}</details>)}</div>
       </div>
     </section>
   );

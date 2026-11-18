@@ -135,7 +135,7 @@ export const PALETAS = {
   taller: personalizada('Rosa con crema', ROSA_CLARO, TITULO, FONDO),
   espejo: personalizada('Espejo crema', ROSA_CLARO, FONDO, BORGONA),
   arcos: personalizada('Arcos rosa y borgoña', ROSA_CLARO, TITULO, BORGONA),
-  perchero: personalizada('Malva con crema', ROSA_CLARO, MALVA, FONDO),
+  perchero: personalizada('Borgoña con crema', ROSA_CLARO, BORGONA, FONDO),
   abanico: personalizada('Crema con rosa', ROSA_CLARO, FONDO, TITULO),
 } as const satisfies Record<string, PaletaDef>;
 export type Paleta = keyof typeof PALETAS;

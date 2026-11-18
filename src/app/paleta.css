@@ -24,13 +24,13 @@
   /* ---- colores de la web elegidos por la clienta con la herramienta "Pintá la web" (2026-11-11) ----
      Cada uno es una "parte" que ella pintó. Los que dejó sin tocar quedaron en grafito, crema o blanco. */
   --web-pagina:#FAF6F7; --web-seccion:#FAF6F7; --web-tarjeta:#FFFFFF;
-  --web-bloque:#F7F6F4; --web-bloque-tarjeta:#F3DCE6; --web-espejo:#FAF6F7; --web-espejo-in:#FFFFFF;
-  --web-boleto:#F3DCE6; --web-boleto-letra:#6D2C4D; /* rosa claro: Steph no lo pintó y en crema se perdía sobre el fondo */
-  --web-t1:#D07AA3; --web-t1b:#6D2C4D; --web-t2:#6D2C4D; --web-t3:#2B2B2B; --web-dest:#6D2C4D;
-  --web-bloque-titulo:#6D2C4D; --web-sobre-bloque:#2B2B2B;
+  --web-bloque:#FAF6F7; --web-bloque-tarjeta:#F3DCE6; --web-espejo:#F3DCE6; --web-espejo-in:#FFFFFF;
+  --web-boleto:#6D2C4D; --web-boleto-letra:#F3DCE6;
+  --web-t1:#D07AA3; --web-t1b:#6D2C4D; --web-t2:#6D2C4D; --web-t3:#2B2B2B; --web-dest:#D07AA3;
+  --web-bloque-titulo:#D07AA3; --web-sobre-bloque:#6D2C4D; --web-bloque-tarjeta-letra:#2B2B2B;
   --web-btn:#D07AA3; --web-btn-letra:#FAF6F7; --web-btn2:#D07AA3; --web-btn2-letra:#FFFFFF; --web-btn3:#D07AA3;
   --web-tag:#6D2C4D; --web-tag-letra:#FFFFFF; --web-chip:#E8E8E8; --web-chip-letra:#2B2B2B;
-  --web-filtro:#D07AA3; --web-filtro-letra:#FAF6F7; --web-luces:#D7B9D4; --web-linea:#D6B7C6;
+  --web-filtro:#D07AA3; --web-filtro-letra:#FAF6F7; --web-luces:#FFFFFF; --web-linea:#D6B7C6;
 
   /* los nombres que usa el resto del código */
   --fondo:var(--crema); --letra:var(--grafito); --titulo:var(--rosa); --acento:var(--malva);

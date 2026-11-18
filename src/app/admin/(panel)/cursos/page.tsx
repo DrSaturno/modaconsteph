@@ -6,6 +6,8 @@ import { propsCaratula } from '@/lib/caratula';
 import { query } from '@/lib/db';
 import { etiquetaFecha, peso, TIPO_ROTULO } from '@/lib/format';
 import { Caratula } from '@/components/Caratula';
+import { CopiarLink } from '@/components/CopiarLink';
+import { siteUrl } from '@/lib/ajustes';
 import { Aviso, Insignia, Titulo } from '../../componentes';
 import { activarCurso, cambiarEstadoFecha, duplicarFecha } from '../../actions';
 
@@ -44,6 +46,7 @@ async function Contenido({ searchParams }: PageProps<'/admin/cursos'>) {
                 <div className="tools">
                   <Insignia tono="neutral">{TIPO_ROTULO[c.tipo as keyof typeof TIPO_ROTULO]}</Insignia>
                   {!c.activo && <Insignia tono="warn">Oculto en la web</Insignia>}
+                  {c.activo && <CopiarLink url={`${siteUrl()}/cursos/${c.slug}`} titulo={c.nombre} className="btn sec sm" etiqueta="Copiar link" />}
                   {puede && <Link className="btn sec sm" href={`/admin/cursos/${c.id}`}>Editar</Link>}
                   {puede && <form action={activarCurso}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="activo" value={c.activo ? '0' : '1'} /><button className="btn sec sm" type="submit">{c.activo ? 'Ocultar' : 'Mostrar en la web'}</button></form>}
                 </div>

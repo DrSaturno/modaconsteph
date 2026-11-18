@@ -6,16 +6,22 @@ export const RESENAS = [
 ];
 
 export const PASOS = [
-  { t: 'Elegí tu fecha', d: 'Ves al instante cuántos lugares quedan en cada curso.' },
-  { t: 'Reservá online', d: 'Con tarjeta, Mercado Pago o transferencia. Podés pagar el total o dejar una seña.' },
-  { t: 'Recibí todo por mail', d: 'La confirmación, los recordatorios y, el mismo día de la clase, la dirección exacta.' },
+  { t: 'Elegí tu fecha', d: 'Explorá las próximas fechas y consultá los lugares disponibles en tiempo real.' },
+  { t: 'Reservá online', d: 'Asegurá tu lugar con tarjeta, Mercado Pago o transferencia. Podés abonar el total o dejar una seña.' },
+  { t: 'Recibí todos los detalles', d: 'Te enviaremos la confirmación, los recordatorios y la información necesaria para disfrutar de tu encuentro.' },
 ];
 
-export function preguntas(politicaCambios: string) {
-  return [
-    { q: '¿Necesito experiencia previa?', a: 'No. Hay propuestas para empezar desde cero y otras para profundizar. Muchas alumnas llegan sin saber nada y se van con su propio maquillaje y su paleta de colores.' },
-    { q: '¿Cómo reservo mi lugar?', a: 'Elegís la fecha, completás tus datos y pagás online. Ves al instante cuántos lugares quedan y recibís la confirmación por mail.' },
-    { q: '¿Qué pasa si no puedo ir?', a: politicaCambios || 'Podés reprogramar avisando con anticipación. Las condiciones de cada curso figuran en su ficha y en tu mail de confirmación.' },
-    { q: '¿Puedo ir con una amiga?', a: 'Sí. Los grupos presenciales son de hasta 4 alumnas, así que conviene reservar con tiempo. Escribinos por WhatsApp si querés reservar varios lugares juntos.' },
-  ];
-}
+/** Marca del párrafo que lleva el link a la Política de cambios (la web lo reemplaza por el texto con el link). */
+export const POLITICA = '{politica}';
+
+/** Preguntas frecuentes, con los textos que pasó Steph (2026-11-18). */
+export const PREGUNTAS = [
+  { q: '¿Necesito experiencia previa?', a: ['¡Para nada! Tenemos propuestas tanto para quienes quieren empezar desde cero como para quienes buscan perfeccionar sus conocimientos. Lo importante es que tengas ganas de aprender, descubrir nuevas herramientas y disfrutar de la experiencia.'] },
+  { q: '¿Cómo reservo mi lugar?', a: ['¡Es muy fácil! Elegí la propuesta y la fecha que más te guste, completá tus datos y realizá el pago online. Vas a poder consultar los lugares disponibles en tiempo real y recibirás la confirmación de tu reserva por mail.'] },
+  { q: '¿Puedo ir con una amiga?', a: ['¡Claro que sí! Podés venir acompañada a una sesión personalizada, organizar una experiencia privada con tu grupo o inscribirte junto a una amiga en nuestros talleres grupales. ¡Elegí la opción que más les guste!'] },
+  { q: '¿Qué pasa si no puedo asistir?', a: [
+    'Sabemos que pueden surgir imprevistos. Si necesitás cambiar tu fecha, podés solicitar una única reprogramación avisándonos con al menos 48 horas de anticipación, sujeta a disponibilidad.',
+    'Las cancelaciones fuera de ese plazo y las inasistencias no permiten reprogramar ni solicitar reintegros, sin perjuicio de tus derechos como consumidor.',
+    POLITICA,
+  ] },
+];

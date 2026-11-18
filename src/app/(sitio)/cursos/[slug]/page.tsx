@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { CopiarLink } from '@/components/CopiarLink';
+import { siteUrl } from '@/lib/ajustes';
 import { notFound } from 'next/navigation';
 import { getAjustesPublicos, getCurso, getSlugs } from '@/lib/catalogo';
 import { huellaCaratula, propsCaratula } from '@/lib/caratula';
@@ -46,6 +48,7 @@ export default async function FichaCurso({ params }: PageProps<'/cursos/[slug]'>
             <span className="tag">{rotulo}</span>
             <h1>{c.nombre}</h1>
             <p className="lead">{c.resumen}</p>
+            <p style={{ marginTop: 22 }}><CopiarLink url={`${siteUrl()}/cursos/${c.slug}`} titulo={c.nombre} /></p>
           </div>
           <Caratula {...propsCaratula(c)} className="cv-ficha" />
         </div>

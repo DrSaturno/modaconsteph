@@ -337,7 +337,7 @@ body:has(.sitio-root)::before{background:var(--web-pagina)}
 .glass::before{display:none}
 .bulb,.seat.on{background:radial-gradient(circle at 35% 30%,var(--fondo),var(--web-luces) 62%)}
 .seat.on{box-shadow:0 0 0 2px var(--web-luces),0 0 12px 3px var(--brillo)}
-.card li::marker,.regalo li::marker{color:var(--web-luces)}
+.card li::marker,.regalo li::marker{color:var(--web-linea)}
 
 /* botones y etiquetas */
 .btn{background:var(--web-btn);color:var(--web-btn-letra)}
@@ -358,9 +358,9 @@ body:has(.sitio-root)::before{background:var(--web-pagina)}
 .steps li::before{background:radial-gradient(circle at 35% 30%,#fff,var(--web-luces) 62%);box-shadow:0 0 14px 3px var(--brillo)}
 .steps span,.news p{color:var(--web-sobre-bloque)}
 .rev figure{background:var(--web-bloque-tarjeta);box-shadow:none}
-.rev blockquote,.rev figcaption{color:var(--web-sobre-bloque)}
-.news .nform input{background:var(--web-bloque-tarjeta);border-color:transparent;color:var(--web-sobre-bloque)}
-.news .nform input::placeholder{color:color-mix(in srgb,var(--web-sobre-bloque) 65%,var(--web-bloque-tarjeta))}
+.rev blockquote,.rev figcaption{color:var(--web-bloque-tarjeta-letra)}
+.news .nform input{background:var(--web-bloque-tarjeta);border-color:transparent;color:var(--web-bloque-tarjeta-letra)}
+.news .nform input::placeholder{color:color-mix(in srgb,var(--web-bloque-tarjeta-letra) 60%,var(--web-bloque-tarjeta))}
 .foot-in a:hover,.copy-links a:hover{color:var(--web-bloque-titulo);text-decoration:underline}
 .copy{border-top-color:color-mix(in srgb,var(--web-sobre-bloque) 25%,transparent)}
 .pasos :focus-visible,.resenas :focus-visible,.news :focus-visible,footer :focus-visible{outline-color:var(--letra)}
@@ -373,3 +373,8 @@ body:has(.sitio-root)::before{background:var(--web-pagina)}
 .t-price s{opacity:.7}
 .ticket :focus-visible{outline-color:var(--letra)}
 .t-main h3{color:inherit}
+
+/* luces blancas (2026-11-18): sobre fondos claros necesitan un filo para no perderse */
+.bulb{box-shadow:0 0 0 1.5px var(--web-linea),0 0 14px 4px color-mix(in srgb,#FFFFFF 90%,transparent),inset 0 -2px 4px var(--sombra)}
+.seat.on{box-shadow:0 0 0 2px var(--web-linea),0 0 10px 2px color-mix(in srgb,#FFFFFF 85%,transparent)}
+.steps li::before{box-shadow:0 0 0 1.5px var(--web-linea),0 0 12px 3px color-mix(in srgb,#FFFFFF 85%,transparent)}
