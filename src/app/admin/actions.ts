@@ -8,7 +8,7 @@ import { permitir } from '@/lib/limites';
 import { query, tx } from '@/lib/db';
 import { entero, instanteAR, horaDeInicio, lineas, slugify, texto } from '@/lib/admin-form';
 import { normalizarCaratula } from '@/lib/caratula';
-import { encolar, enviarAhora } from '@/lib/mail/cola';
+import { encolar, enviarAhora, enviarMail, reintentarFallidos } from '@/lib/mail/cola';
 import { confirmarPago } from '@/lib/reservas';
 import { etiquetaFecha } from '@/lib/format';
 import { siteUrl } from '@/lib/ajustes';
@@ -52,7 +52,11 @@ export async function marcarPagado(f: FormData) {
   if (r.estado === 'confirmada') {
     await query(`update reservas set monto_pagado = monto_total, updated_at = now() where id = $1`, [id]); // saldo pagado
   } else {
-    await confirmarPago(r.codigo, { monto: r.monto_a_pagar });
+    const res = await confirmarPago(r.codigo, { monto: r.monto_a_pagar });
+    if (res === 'fuera_de_plazo') {
+      revalidatePath('/admin', 'layout');
+      redirect('/admin/reservas?aviso=sin_lugar');
+    }
   }
   updateTag('catalogo');
   revalidatePath('/admin', 'layout');
@@ -312,9 +316,17 @@ export async function alternarPlantilla(f: FormData) {
 export async function reenviarMail(f: FormData) {
   await requerirAdmin({ soloAdmin: true });
   await query(`update mails set estado = 'pendiente', intentos = 0, reclamado_en = null, enviar_en = now(), error = null where id = $1 and estado in ('error','cancelado')`, [texto(f, 'id')]);
-  const { procesarCola } = await import('@/lib/mail/cola');
-  await procesarCola(5);
-  revalidatePath('/admin/mails');
+  await enviarMail(texto(f, 'id'));
+  revalidatePath('/admin', 'layout');
+}
+
+/** Manda de una vez todos los mails que fallaron y cuenta cómo fue. */
+export async function reenviarFallidos(_: Estado, _f: FormData): Promise<Estado> {
+  await requerirAdmin({ soloAdmin: true });
+  const r = await reintentarFallidos();
+  revalidatePath('/admin', 'layout');
+  if (r.errores) return { error: 'Los mails siguen sin salir. Avisale a quien mantiene la web: la cuenta de Brevo está rechazando los envíos.' };
+  return { ok: `Listo: ${r.enviados} ${r.enviados === 1 ? 'mail enviado' : 'mails enviados'}${r.omitidos ? ` y ${r.omitidos} que ya no hacía falta mandar` : ''}.` };
 }
 
 /* ---------- Ajustes ---------- */

@@ -49,6 +49,8 @@ export type AjustesPublicos = {
   instagram: string;
   linkResena: string;
   politicaCambios: string;
+  /** Horas que se guarda el lugar mientras se espera una transferencia. */
+  holdHoras: number;
 };
 
 export type DatosReserva = {

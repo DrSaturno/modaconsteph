@@ -74,10 +74,10 @@ export async function getAjustesPublicos(): Promise<AjustesPublicos> {
   cacheLife('hours');
   cacheTag('ajustes');
   const rows = await query<{ clave: string; valor: unknown }>(
-    `select clave, valor from ajustes where clave in ('whatsapp','instagram','link_resena','politica_cambios')`,
+    `select clave, valor from ajustes where clave in ('whatsapp','instagram','link_resena','politica_cambios','hold_horas')`,
   );
   const a = Object.fromEntries(rows.map((r) => [r.clave, r.valor])) as Record<string, string>;
   return {
-    whatsapp: a.whatsapp ?? '', instagram: a.instagram ?? '', linkResena: a.link_resena ?? '', politicaCambios: a.politica_cambios ?? '',
+    whatsapp: a.whatsapp ?? '', instagram: a.instagram ?? '', linkResena: a.link_resena ?? '', politicaCambios: a.politica_cambios ?? '', holdHoras: Number(a.hold_horas) || 24,
   };
 }

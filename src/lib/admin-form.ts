@@ -19,9 +19,9 @@ export function instanteAR(fecha: string, hhmm: string): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-/** Saca la hora de comienzo de un texto como "11:00 a 13:30" o "19 h". */
+/** Saca la hora de comienzo de un texto como "11:00 a 13:30", "19 h" o "15 a 17 horas" (la primera hora que aparece). */
 export function horaDeInicio(horario: string): string | null {
-  const m = /(\d{1,2})\s*[:.h]\s*(\d{2})?/.exec(horario);
+  const m = /(\d{1,2})(?:\s*[:.h]\s*(\d{2}))?/.exec(horario);
   if (!m) return null;
   const h = parseInt(m[1], 10), min = m[2] ? parseInt(m[2], 10) : 0;
   if (h > 23 || min > 59) return null;

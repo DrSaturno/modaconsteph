@@ -247,7 +247,7 @@ export function BookingProvider({ catalogo, ajustes, children }: { catalogo: Cur
                     {hayMp && <label className="bk-opt"><input type="radio" name="bk-pago" checked={f.metodo === 'mp'} onChange={() => set('metodo', 'mp')} />
                       <span className="bk-opt-t"><b>Tarjeta o Mercado Pago</b><small>Pagás en el checkout de Mercado Pago y volvés acá con tu lugar confirmado.</small></span></label>}
                     {hayTransf && <label className="bk-opt"><input type="radio" name="bk-pago" checked={f.metodo === 'transferencia'} onChange={() => set('metodo', 'transferencia')} />
-                      <span className="bk-opt-t"><b>Transferencia bancaria</b><small>Te mostramos los datos y mandás el comprobante. El lugar queda reservado 24 horas.</small></span></label>}
+                      <span className="bk-opt-t"><b>Transferencia bancaria</b><small>Te mostramos los datos y mandás el comprobante. El lugar queda reservado {ajustes.holdHoras} horas.</small></span></label>}
                     {hayExterior && <label className="bk-opt"><input type="radio" name="bk-pago" checked={f.metodo === 'exterior'} onChange={() => set('metodo', 'exterior')} />
                       <span className="bk-opt-t"><b>Pago desde el exterior</b><small>Para alumnas que viven fuera de Argentina.</small></span></label>}
                   </fieldset>

@@ -78,7 +78,7 @@ export function calcularSena(
 
 export function cuposTexto(libres: number, cupo: number): string {
   if (libres <= 0) return 'Sin lugares';
-  return libres <= 2 ? `Últimos lugares: quedan ${libres} de ${cupo}` : `Quedan ${libres} de ${cupo} lugares`;
+  return libres <= 2 ? (libres === 1 ? `Último lugar: queda 1 de ${cupo}` : `Últimos lugares: quedan ${libres} de ${cupo}`) : `Quedan ${libres} de ${cupo} lugares`;
 }
 
 export const TIPO_ROTULO: Record<Curso['tipo'], string> = { presencial: 'Presencial', online: 'Online', '1a1': '1 a 1', regalo: 'Regalo' };

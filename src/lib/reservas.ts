@@ -6,7 +6,7 @@ import { leerAjustes } from './ajustes';
 import { calcularSena, esEmail, fechaLarga, precioEfectivo } from './format';
 import { permitir } from './limites';
 import { encolar, enviarAhora, programarConfirmada } from './mail/cola';
-import { crearPreferencia, mpConfigurado, simulacroActivo } from './mp';
+import { buscarPagoAprobado, crearPreferencia, mpConfigurado, simulacroActivo, type PagoMP } from './mp';
 import { registrarCompra } from './tracking/servidor';
 import type { ResultadoReserva } from './tipos';
 
@@ -125,7 +125,10 @@ export async function crearReserva(entrada: unknown, ip: string, ua = ''): Promi
     [r.id, JSON.stringify({ ...d.rastreo, ip: ip.slice(0, 64), ua: ua.slice(0, 300) })])
     .catch((e) => console.error('No se pudo guardar el origen de la reserva', e));
   await suscribirSiquiere(d.email, d.novedades, 'reserva');
-  if (r.estado === 'espera') return { ok: true, url: `/reserva/${codigo}`, codigo };
+  if (r.estado === 'espera') {
+    await enviarAhora([await encolar(query, { plantilla: 'steph_reserva', para: 'steph', reservaId: r.id })]);
+    return { ok: true, url: `/reserva/${codigo}`, codigo };
+  }
 
   /** Si esta reserva dejó la fecha con un solo lugar libre, Steph lo sabe (aparte del aviso de la reserva). Nunca rompe la reserva. */
   const avisarUltimoLugar = async () => {
@@ -190,20 +193,25 @@ export async function confirmarPago(codigo: string, pago: { monto: number; mpPag
     if (!rs) return { res: 'no_encontrada', ids: [] };
     if (rs.estado === 'confirmada') return { res: 'ya_confirmada', ids: [] };
 
-    // si el plazo venció o se canceló, solo se acepta si el lugar sigue libre
-    if (rs.fecha_id && ['expirada', 'cancelada'].includes(rs.estado)) {
+    // un pago que llegó sin lugar ya quedó anotado: Mercado Pago repite los avisos (y Steph puede volver a marcarlo) y no hay que sumarlo de nuevo
+    const yaAnotado = rs.monto_pagado > 0 && (!pago.mpPago || rs.mp_pago === pago.mpPago);
+
+    // si ya no tenía el lugar guardado (venció, se canceló o estaba en espera), solo se acepta si queda uno libre
+    const guardado = rs.estado === 'pendiente' && rs.vence_en && new Date(rs.vence_en) > new Date();
+    if (rs.fecha_id && !guardado) {
       const f = (await q(`select cupo from fechas where id = $1 for update`, [rs.fecha_id]))[0];
       const n = (await q<{ n: number }>(
         `select count(*)::int as n from reservas where fecha_id = $1 and id <> $2 and (estado = 'confirmada' or (estado = 'pendiente' and vence_en > now()))`,
         [rs.fecha_id, rs.id]))[0].n;
       if (!f || f.cupo - n <= 0) {
+        if (yaAnotado) return { res: 'fuera_de_plazo', ids: [] };
         await q(`update reservas set monto_pagado = monto_pagado + $2, mp_pago = coalesce($3, mp_pago), updated_at = now() where id = $1`, [rs.id, pago.monto, pago.mpPago ?? null]);
         const id = await encolar(q, { plantilla: 'steph_reserva', para: 'steph', reservaId: rs.id,
           vars: { estado_pago: 'PAGÓ DESPUÉS DE VENCER EL PLAZO y ya no quedan lugares: hay que devolverle el dinero o pasarla a otra fecha' } });
         return { res: 'fuera_de_plazo', ids: [id] };
       }
     }
-    const pagado = rs.monto_pagado + pago.monto;
+    const pagado = yaAnotado ? rs.monto_pagado : rs.monto_pagado + pago.monto;
     await q(
       `update reservas set estado = 'confirmada', monto_pagado = $2, vence_en = null, mp_pago = coalesce($3, mp_pago), updated_at = now() where id = $1`,
       [rs.id, pagado, pago.mpPago ?? null]);
@@ -217,6 +225,41 @@ export async function confirmarPago(codigo: string, pago: { monto: number; mpPag
   await enviarAhora(r.ids);
   if (r.res === 'confirmada' && r.reservaId) await registrarCompra(r.reservaId); // cuenta la venta en Meta y Analytics (solo la primera confirmación)
   return r.res;
+}
+
+/** Confirma una reserva con un pago leído de Mercado Pago (nunca con lo que diga el navegador), si es de esa reserva y el monto coincide. */
+export async function confirmarConMP(pago: PagoMP): Promise<ResultadoPago | 'sin_cambios' | 'monto_distinto'> {
+  if (pago.status !== 'approved' || !pago.external_reference) return 'sin_cambios';
+  const r = (await query<{ monto_a_pagar: number }>(`select monto_a_pagar from reservas where codigo = $1`, [pago.external_reference]))[0];
+  if (!r) return 'no_encontrada';
+  if (Math.abs(pago.transaction_amount - r.monto_a_pagar) > 1) {
+    console.error(`Pago ${pago.id}: el monto ${pago.transaction_amount} no coincide con ${r.monto_a_pagar} de ${pago.external_reference}`);
+    return 'monto_distinto';
+  }
+  return confirmarPago(pago.external_reference, { monto: Math.round(pago.transaction_amount), mpPago: String(pago.id) });
+}
+
+/** Le pregunta a Mercado Pago si esta reserva ya se pagó. Cubre los avisos que no llegan. */
+export async function conciliarPago(codigo: string): Promise<boolean> {
+  if (!mpConfigurado()) return false;
+  try {
+    const pago = await buscarPagoAprobado(codigo);
+    return !!pago && (await confirmarConMP(pago)) === 'confirmada';
+  } catch (e) {
+    console.error('No se pudo consultar el pago en Mercado Pago', e);
+    return false;
+  }
+}
+
+/** Repasa las reservas con Mercado Pago de la última semana que figuran sin pagar. */
+export async function conciliarPendientes(): Promise<number> {
+  if (!mpConfigurado()) return 0;
+  const filas = await query<{ codigo: string }>(
+    `select codigo from reservas where metodo = 'mp' and mp_preferencia is not null and estado in ('pendiente','expirada') and monto_pagado = 0
+        and created_at > now() - interval '7 days' order by created_at desc limit 25`);
+  let n = 0;
+  for (const f of filas) if (await conciliarPago(f.codigo)) n++;
+  return n;
 }
 
 /** Libera los lugares de reservas pendientes cuyo plazo venció y avisa a la alumna. */

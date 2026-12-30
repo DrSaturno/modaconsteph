@@ -5,7 +5,8 @@ import { query } from '@/lib/db';
 import { cuando } from '@/lib/format';
 import { sustituir } from '@/lib/mail/plantillas';
 import { Insignia, Titulo } from '../../componentes';
-import { alternarPlantilla, reenviarMail } from '../../actions';
+import { alternarPlantilla, reenviarFallidos, reenviarMail } from '../../actions';
+import { Formulario } from '../Formulario';
 import { FormPlantilla } from './FormPlantilla';
 
 export const metadata = { title: 'Mails automáticos' };
@@ -32,6 +33,7 @@ async function Contenido() {
     `select m.id, m.para, m.estado, m.enviar_en, m.enviado_en, m.error, p.nombre from mails m join plantillas_mail p on p.clave = m.plantilla
       order by coalesce(m.enviado_en, m.enviar_en) desc limit 25`);
   const programados = (await query<{ n: number }>(`select count(*)::int as n from mails where estado = 'pendiente' and enviar_en > now()`))[0].n;
+  const fallidos = (await query<{ n: number }>(`select count(*)::int as n from mails where estado = 'error' or (estado = 'pendiente' and error is not null)`))[0].n;
   const alumnas = plantillas.filter((p) => p.destino !== 'steph' && p.orden < 8);
   const sistema = plantillas.filter((p) => p.destino === 'steph' || p.orden >= 8);
 
@@ -58,6 +60,11 @@ async function Contenido() {
   return (
     <>
       <Titulo titulo="Mails automáticos" sub={`Salen solos en el momento justo. Cada uno lo podés apagar o editar. Hay ${programados} mails programados para los próximos días.`} />
+      <div className="card" style={{ marginBottom: 20 }} hidden={!fallidos}>
+        <b>{fallidos} {fallidos === 1 ? 'mail no se pudo enviar' : 'mails no se pudieron enviar'}</b>
+        <p style={{ margin: '6px 0 12px', color: 'var(--muted)' }}>Están en &quot;Últimos envíos&quot;, al final de esta página. Con este botón se mandan todos de nuevo.</p>
+        <Formulario accion={reenviarFallidos} boton="Reenviar los que fallaron"><span /></Formulario>
+      </div>
       <div className="card" style={{ marginBottom: 20 }}>
         <b>Datos que se completan solos</b>
         <p style={{ margin: '6px 0 0', color: 'var(--muted)' }}>Escribilos entre corchetes dentro del texto:</p>
@@ -75,7 +82,7 @@ async function Contenido() {
             <tbody>{envios.map((e) => (
               <tr key={e.id}>
                 <td>{e.nombre}</td><td>{e.para}</td>
-                <td><Insignia tono={e.estado === 'enviado' ? 'good' : e.estado === 'error' ? 'bad' : e.estado === 'pendiente' ? 'warn' : 'neutral'}>{{ enviado: 'Enviado', error: 'Falló', pendiente: 'Programado', cancelado: 'Omitido' }[e.estado as string]}</Insignia>{e.error && <small>{e.error}</small>}</td>
+                <td><Insignia tono={e.estado === 'enviado' ? 'good' : e.estado === 'error' || (e.estado === 'pendiente' && e.error) ? 'bad' : e.estado === 'pendiente' ? 'warn' : 'neutral'}>{{ enviado: 'Enviado', error: 'Falló', pendiente: e.error ? 'Falló, se reintenta' : 'Programado', cancelado: 'Omitido' }[e.estado as string]}</Insignia>{e.error && <small>{e.error}</small>}</td>
                 <td>{cuando(e.enviado_en ?? e.enviar_en)}</td>
                 <td>{['error', 'cancelado'].includes(e.estado) && <form action={reenviarMail}><input type="hidden" name="id" value={e.id} /><button className="btn sec sm" type="submit">Reenviar</button></form>}</td>
               </tr>

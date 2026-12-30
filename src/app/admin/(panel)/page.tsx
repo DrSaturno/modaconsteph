@@ -1,9 +1,10 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { connection } from 'next/server';
+import { after, connection } from 'next/server';
 import { adminActual } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { cuando, etiquetaFecha, peso } from '@/lib/format';
+import { procesarCola } from '@/lib/mail/cola';
 import { Aviso, Insignia, Titulo } from '../componentes';
 
 export const metadata = { title: 'Resumen de hoy' };
@@ -15,6 +16,7 @@ export default function Resumen(props: PageProps<'/admin'>) {
 async function Contenido({ searchParams }: PageProps<'/admin'>) {
   await connection();
   const [admin, sp] = await Promise.all([adminActual(), searchParams]);
+  after(() => procesarCola(20).catch(() => undefined)); // abrir el panel también empuja los mails que quedaron por salir
   const ok = typeof sp.sin_permiso === 'string' ? 'sin_permiso' : undefined;
 
   const [pend, nuevas, borradores, sinFechas, conError, proximas, mes] = await Promise.all([
@@ -24,7 +26,7 @@ async function Contenido({ searchParams }: PageProps<'/admin'>) {
     query<{ n: number }>(`select count(*)::int as n from fechas where estado = 'borrador'`),
     query(`select c.id, c.nombre from cursos c where c.activo and c.kind = 'fecha'
              and not exists (select 1 from fechas f where f.curso_id = c.id and f.estado = 'abierta' and f.inicio > now())`),
-    query<{ n: number }>(`select count(*)::int as n from mails where estado = 'error'`),
+    query<{ n: number }>(`select count(*)::int as n from mails where estado = 'error' or (estado = 'pendiente' and error is not null)`),
     query(`select f.id, f.inicio, f.hora, f.otras_clases, f.cupo, f.libres, c.nombre, c.id as curso_id from fechas_cupo f join cursos c on c.id = f.curso_id
            where f.estado = 'abierta' and f.inicio > now() order by f.inicio limit 4`),
     query(`select (select count(*)::int from reservas where estado = 'confirmada' and created_at > now() - interval '30 days') as reservas,
@@ -39,11 +41,11 @@ async function Contenido({ searchParams }: PageProps<'/admin'>) {
   const m = mes[0];
 
   const tareas: { t: string; d: string; href: string }[] = [];
+  if (conError[0].n) tareas.push({ t: `Atención: ${conError[0].n} mail${conError[0].n > 1 ? 's' : ''} sin enviar`, d: 'Hay alumnas que pueden no haber recibido su aviso. Entrá, reenvialos y, si es urgente, escribiles por WhatsApp', href: '/admin/mails' });
   if (nuevas[0].n) tareas.push({ t: `Responder ${nuevas[0].n} consulta${nuevas[0].n > 1 ? 's' : ''} nueva${nuevas[0].n > 1 ? 's' : ''}`, d: 'Entraron por la web, Instagram o WhatsApp', href: '/admin/consultas' });
   for (const p of pend) tareas.push({ t: `Confirmar el pago de ${p.nombre}`, d: `${p.corto} · ${peso(p.monto_a_pagar)} · su lugar se libera ${p.vence_en ? cuando(p.vence_en) : 'pronto'}`, href: '/admin/reservas?estado=pendiente' });
   for (const c of sinFechas) tareas.push({ t: `Abrir nuevas fechas de ${c.nombre}`, d: 'No quedan fechas abiertas. Duplicá la última y cambiá el día', href: `/admin/cursos/${c.id}` });
   if (borradores[0].n) tareas.push({ t: `Revisar ${borradores[0].n} fecha${borradores[0].n > 1 ? 's' : ''} en borrador`, d: 'Todavía no se ven en la web', href: '/admin/cursos' });
-  if (conError[0].n) tareas.push({ t: `${conError[0].n} mail${conError[0].n > 1 ? 's' : ''} no se pudo enviar`, d: 'Revisalos y reenviá', href: '/admin/mails' });
 
   return (
     <>

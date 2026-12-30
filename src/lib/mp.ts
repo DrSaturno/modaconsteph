@@ -29,7 +29,7 @@ export async function crearPreferencia(p: {
   };
   if (base.startsWith('https://')) {
     body.auto_return = 'approved';
-    body.notification_url = `${base}/api/mp/webhook`;
+    body.notification_url = `${base}/api/mp/webhook?source_news=webhooks`; // solo avisos firmados (sin los IPN viejos, que no traen firma)
   }
   const r = await fetch(`${API}/checkout/preferences`, { method: 'POST', headers: auth(), body: JSON.stringify(body) });
   if (!r.ok) throw new Error(`Mercado Pago ${r.status}: ${(await r.text()).slice(0, 300)}`);
@@ -43,6 +43,15 @@ export async function obtenerPago(id: string | number): Promise<PagoMP> {
   const r = await fetch(`${API}/v1/payments/${encodeURIComponent(String(id))}`, { headers: auth(), cache: 'no-store' });
   if (!r.ok) throw new Error(`Mercado Pago ${r.status} al consultar el pago ${id}`);
   return (await r.json()) as PagoMP;
+}
+
+/** El pago aprobado de una reserva, buscado por su código. Sirve cuando el aviso de Mercado Pago no llegó. */
+export async function buscarPagoAprobado(codigo: string): Promise<PagoMP | null> {
+  const q = new URLSearchParams({ external_reference: codigo, status: 'approved', sort: 'date_created', criteria: 'desc' });
+  const r = await fetch(`${API}/v1/payments/search?${q}`, { headers: auth(), cache: 'no-store' });
+  if (!r.ok) throw new Error(`Mercado Pago ${r.status} al buscar el pago de ${codigo}`);
+  const j = (await r.json()) as { results?: PagoMP[] };
+  return j.results?.find((p) => p.status === 'approved' && p.external_reference === codigo) ?? null;
 }
 
 /** Valida la firma del aviso (x-signature). Si no hay MP_WEBHOOK_SECRET configurado, no se puede validar y devuelve true:

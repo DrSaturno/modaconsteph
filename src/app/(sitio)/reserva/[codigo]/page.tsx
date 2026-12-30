@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { query } from '@/lib/db';
 import { leerAjustes } from '@/lib/ajustes';
 import { etiquetaFecha, momento, peso } from '@/lib/format';
+import { conciliarPago } from '@/lib/reservas';
 
 export const metadata: Metadata = { title: 'Tu reserva', robots: { index: false, follow: false } };
 
@@ -24,10 +25,13 @@ const enmascarar = (m: string) => m.replace(/^(.).*(@.*)$/, '$1•••$2');
 async function Estado({ params }: { params: PageProps<'/reserva/[codigo]'>['params'] }) {
   await connection();
   const { codigo } = await params;
-  const r = (await query(
-    `select r.*, c.nombre as curso, c.corto, c.lugar, c.tipo, c.kind, c.que_traer, c.slug, f.inicio, f.hora, f.otras_clases, f.link_online
+  const leer = async () => (await query(
+    `select r.*, exists (select 1 from mails m where m.reserva_id = r.id and m.plantilla in ('confirmacion','regalo_comprobante') and m.estado = 'enviado') as mail_ok, c.nombre as curso, c.corto, c.lugar, c.tipo, c.kind, c.que_traer, c.slug, f.inicio, f.hora, f.otras_clases, f.link_online
        from reservas r join cursos c on c.id = r.curso_id left join fechas f on f.id = r.fecha_id where r.codigo = $1`, [codigo.toUpperCase()]))[0];
+  let r = await leer();
   if (!r) notFound();
+  // si volvió de Mercado Pago y el aviso no llegó, se le pregunta a Mercado Pago
+  if (r.estado === 'pendiente' && r.metodo === 'mp' && (await conciliarPago(r.codigo))) r = await leer();
   const a = await leerAjustes();
   const wa = a.whatsapp ? `https://wa.me/${a.whatsapp}?text=${encodeURIComponent(`Hola Steph, soy ${r.nombre}. Te escribo por mi reserva ${r.codigo}.`)}` : '';
   const fecha = r.inicio ? etiquetaFecha({ inicio: new Date(r.inicio).toISOString(), otrasClases: r.otras_clases ?? '' }) : '';
@@ -43,7 +47,7 @@ async function Estado({ params }: { params: PageProps<'/reserva/[codigo]'>['para
     <>
       <h1>{titulo}</h1>
       <p className="lead">
-        {r.estado === 'confirmada' && <>Te mandamos la confirmación a {enmascarar(r.email)}. Guardá este código: <b>{r.codigo}</b>.</>}
+        {r.estado === 'confirmada' && <>{r.mail_ok ? <>Te mandamos la confirmación a {enmascarar(r.email)}.</> : <>Tu lugar está asegurado.</>} Guardá este código: <b>{r.codigo}</b>.</>}
         {r.estado === 'espera' && <>Si se libera un lugar o se abre otra fecha, te escribimos a {enmascarar(r.email)}.</>}
         {r.estado === 'pendiente' && r.metodo === 'mp' && <>Si ya pagaste, la confirmación llega en unos segundos. Actualizá esta página para verla.</>}
         {r.estado === 'pendiente' && r.metodo !== 'mp' && r.vence_en && <>Tu lugar queda reservado hasta el {momento(new Date(r.vence_en).toISOString())}.</>}

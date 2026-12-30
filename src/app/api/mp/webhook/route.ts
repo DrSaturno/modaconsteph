@@ -1,7 +1,6 @@
 import { revalidateTag } from 'next/cache';
-import { query } from '@/lib/db';
 import { firmaValida, obtenerPago } from '@/lib/mp';
-import { confirmarPago } from '@/lib/reservas';
+import { confirmarConMP } from '@/lib/reservas';
 
 /** Mercado Pago avisa acá cada vez que un pago cambia. Se confirma consultando el pago a Mercado Pago, nunca por lo que diga el aviso. */
 export async function POST(req: Request) {
@@ -14,20 +13,15 @@ export async function POST(req: Request) {
     tipo = tipo ?? cuerpo?.type ?? null;
   }
   if (!id || (tipo && tipo !== 'payment')) return new Response('ignorado', { status: 200 });
-  if (!firmaValida(req.headers, id)) return new Response('firma inválida', { status: 401 });
+  if (!firmaValida(req.headers, id)) {
+    console.error(`Aviso de Mercado Pago con firma inválida (pago ${String(id).slice(0, 30)}). Si se repite, MP_WEBHOOK_SECRET no coincide con la clave del panel de Mercado Pago.`);
+    return new Response('firma inválida', { status: 401 });
+  }
 
   try {
-    const pago = await obtenerPago(id);
-    if (pago.status !== 'approved' || !pago.external_reference) return new Response('sin cambios', { status: 200 });
-    const r = (await query<{ monto_a_pagar: number }>(`select monto_a_pagar from reservas where codigo = $1`, [pago.external_reference]))[0];
-    if (!r) return new Response('reserva desconocida', { status: 200 });
-    if (Math.abs(pago.transaction_amount - r.monto_a_pagar) > 1) {
-      console.error(`Pago ${pago.id}: el monto ${pago.transaction_amount} no coincide con ${r.monto_a_pagar} de ${pago.external_reference}`);
-      return new Response('monto distinto', { status: 200 });
-    }
-    await confirmarPago(pago.external_reference, { monto: pago.transaction_amount, mpPago: String(pago.id) });
+    const res = await confirmarConMP(await obtenerPago(id));
     revalidateTag('catalogo', 'max');
-    return new Response('ok', { status: 200 });
+    return new Response(res, { status: 200 });
   } catch (e) {
     console.error('Aviso de Mercado Pago', e);
     return new Response('error', { status: 500 }); // Mercado Pago reintenta

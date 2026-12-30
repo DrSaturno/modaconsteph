@@ -6,7 +6,7 @@ import { query } from '@/lib/db';
 import { linkWhatsApp } from '@/lib/admin-form';
 import { cuando, etiquetaFecha, peso } from '@/lib/format';
 import { origenLegible } from '@/lib/tracking/origen';
-import { Insignia, Titulo } from '../../componentes';
+import { Aviso, Insignia, Titulo } from '../../componentes';
 import { avisarEspera, cancelarReserva, guardarNotaReserva, marcarPagado } from '../../actions';
 
 export const metadata = { title: 'Reservas' };
@@ -25,13 +25,15 @@ async function Contenido({ searchParams }: PageProps<'/admin/reservas'>) {
   const filtro = FILTROS.some(([k]) => k === sp.estado) ? String(sp.estado) : sp.estado === 'pendiente' ? 'cobrar' : 'todas';
   const donde = { todas: '', cobrar: `where r.estado = 'pendiente'`, confirmada: `where r.estado = 'confirmada'`, espera: `where r.estado = 'espera'`, cerradas: `where r.estado in ('cancelada','expirada')` }[filtro];
   const filas = await query(
-    `select r.*, c.corto, c.kind, f.inicio, f.hora, f.otras_clases from reservas r join cursos c on c.id = r.curso_id left join fechas f on f.id = r.fecha_id
+    `select r.*, exists (select 1 from mails m where m.reserva_id = r.id and m.para <> 'steph' and (m.estado = 'error' or (m.estado = 'pendiente' and m.error is not null))) as mail_mal,
+            c.corto, c.kind, f.inicio, f.hora, f.otras_clases from reservas r join cursos c on c.id = r.curso_id left join fechas f on f.id = r.fecha_id
       ${donde} order by r.created_at desc limit 200`);
   const puede = admin?.rol === 'admin';
 
   return (
     <>
       <Titulo titulo="Reservas" sub="Quién reservó, qué curso, cómo pagó y si falta algo." />
+      <Aviso ok={sp.aviso === 'sin_lugar' ? 'sin_lugar' : undefined} />
       <nav className="tabs" aria-label="Filtrar reservas">
         {FILTROS.map(([k, t]) => <Link key={k} href={`/admin/reservas?estado=${k}`} aria-current={filtro === k}>{t}</Link>)}
       </nav>
@@ -45,7 +47,7 @@ async function Contenido({ searchParams }: PageProps<'/admin/reservas'>) {
               const msg = `Hola ${String(r.nombre).split(' ')[0]}, te escribo por tu reserva de ${r.corto}`;
               return (
                 <tr key={r.id}>
-                  <td><b>{r.nombre}</b><small>{r.email}</small><small>{r.tel}</small>{regalo?.para && <small>Regalo para {regalo.para}</small>}{origenLegible(r.tracking) && <small>Llegó desde: {origenLegible(r.tracking)}</small>}</td>
+                  <td><b>{r.nombre}</b><small>{r.email}</small><small>{r.tel}</small>{r.mail_mal && <small><Insignia tono="bad">No le llegó el mail: escribile</Insignia></small>}{regalo?.para && <small>Regalo para {regalo.para}</small>}{origenLegible(r.tracking) && <small>Llegó desde: {origenLegible(r.tracking)}</small>}</td>
                   <td>{r.corto}{r.inicio && <small>{etiquetaFecha({ inicio: new Date(r.inicio).toISOString(), otrasClases: r.otras_clases })} · {r.hora}</small>}<small>Código {r.codigo}</small></td>
                   <td>
                     {r.estado === 'confirmada' && (resto > 0 ? <Insignia tono="warn">Dejó seña</Insignia> : <Insignia tono="good">Pagó el total</Insignia>)}

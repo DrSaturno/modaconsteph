@@ -2,11 +2,13 @@
 
 import { headers } from 'next/headers';
 import { updateTag } from 'next/cache';
+import { after } from 'next/server';
 import { query } from '@/lib/db';
 import { esEmail } from '@/lib/format';
 import { permitir } from '@/lib/limites';
 import { crearReserva, confirmarPago } from '@/lib/reservas';
 import { simulacroActivo } from '@/lib/mp';
+import { procesarCola } from '@/lib/mail/cola';
 import type { ResultadoReserva } from '@/lib/tipos';
 
 async function ipDelVisitante(): Promise<string> {
@@ -17,6 +19,7 @@ async function ipDelVisitante(): Promise<string> {
 export async function reservar(entrada: unknown): Promise<ResultadoReserva> {
   const r = await crearReserva(entrada, await ipDelVisitante(), (await headers()).get('user-agent') ?? '');
   updateTag('catalogo');
+  after(() => procesarCola(10).catch(() => undefined)); // la tarea diaria corre una vez: cada reserva empuja lo que quedó por salir
   return r;
 }
 
