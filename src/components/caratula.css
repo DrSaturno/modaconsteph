@@ -5,6 +5,7 @@
   background:radial-gradient(130% 95% at 84% 6%,var(--cv-fondo2) 0%,transparent 66%),var(--cv-fondo);color:var(--cv-tinta);
   -webkit-user-select:none;user-select:none;
 }
+.cv-foto{background:var(--rosa-claro)}
 .cv .cv-art{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 /* la ilustración va sin texto: el título y el detalle se ven en la tarjeta y en la página del curso */
 /* elegir la ilustración en el panel */

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { adminActual } from '@/lib/auth';
 import { query } from '@/lib/db';
+import { listarFotos } from '@/lib/fotos';
 import { etiquetaFecha, peso, ymdAR } from '@/lib/format';
 import { Aviso, Insignia, Titulo } from '../../../componentes';
 import { FECHA_VACIA, type FechaEdit } from '../CamposFecha';
@@ -42,7 +43,7 @@ async function Contenido({ params, searchParams }: PageProps<'/admin/cursos/[id]
         <a className="btn sec sm" href={`/cursos/${c.slug}`} target="_blank" rel="noopener">Ver en la web</a>
       </Titulo>
       <Aviso ok={typeof sp.ok === 'string' ? sp.ok : undefined} />
-      {puede ? <FormCurso curso={{ id: c.id, nombre: c.nombre, tipo: c.tipo, kind: c.kind, lugar: c.lugar, duracion: c.duracion, resumen: c.resumen, descripcion: c.descripcion, para_quien: c.para_quien, incluye: c.incluye, programa: c.programa, que_traer: c.que_traer, caratula: c.caratula, orden: c.orden, cupo, precio: c.precio, precio_lista: c.precio_lista, sena_modo: c.sena_modo, sena_valor: c.sena_valor, medios: c.medios }} /> : <p className="empty">Tu usuario solo puede ver.</p>}
+      {puede ? <FormCurso fotos={await listarFotos()} curso={{ id: c.id, nombre: c.nombre, tipo: c.tipo, kind: c.kind, lugar: c.lugar, duracion: c.duracion, resumen: c.resumen, descripcion: c.descripcion, para_quien: c.para_quien, incluye: c.incluye, programa: c.programa, que_traer: c.que_traer, caratula: c.caratula, orden: c.orden, cupo, precio: c.precio, precio_lista: c.precio_lista, sena_modo: c.sena_modo, sena_valor: c.sena_valor, medios: c.medios }} /> : <p className="empty">Tu usuario solo puede ver.</p>}
 
       {grupal && (
         <section className="card" style={{ marginTop: 28 }} id="fechas" aria-labelledby="h-fechas">

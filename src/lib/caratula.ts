@@ -141,8 +141,35 @@ export const PALETAS = {
 export type Paleta = keyof typeof PALETAS;
 export const PALETAS_ORDEN = Object.keys(PALETAS) as Paleta[];
 
-/** Lo que se guarda de cada curso. Título y detalle vacíos = se arman solos. */
-export type CaratulaCfg = { motivo: Motivo; paleta: Paleta; titulo: string; detalle: string };
+/** Fotos listas para usar: archivos de public/img/cursos/<id>.jpg (proporción 10:9). */
+export const FOTOS = [
+  { id: 'labiales', nombre: 'Labiales y pruebas' },
+  { id: 'prendas', nombre: 'Blusa y aros' },
+  { id: 'blusa', nombre: 'Look frambuesa' },
+  { id: 'abanico', nombre: 'Abanico de telas' },
+  { id: 'telas', nombre: 'Detalle de telas' },
+  { id: 'pinceles', nombre: 'Pinceles y sombras' },
+  { id: 'espejo', nombre: 'Espejo del estudio' },
+  { id: 'prendas-calidas', nombre: 'Look cálido' },
+  { id: 'mano', nombre: 'Mano sobre rosa' },
+] as const;
+
+/** Qué parte de la foto se ve cuando hay que recortarla. */
+export const ENCUADRES = [
+  { id: 'centro', nombre: 'El centro', pos: '50% 50%' },
+  { id: 'inicio', nombre: 'Arriba o a la izquierda', pos: '0% 0%' },
+  { id: 'fin', nombre: 'Abajo o a la derecha', pos: '100% 100%' },
+] as const;
+export type Encuadre = (typeof ENCUADRES)[number]['id'];
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+/** Una foto se nombra por su id de la galería o por el uuid de una que subió Steph. */
+export const esFotoSubida = (v: string) => UUID.test(v);
+export const urlFoto = (foto: string) => (esFotoSubida(foto) ? `/fotos/${foto}` : `/img/cursos/${foto}.jpg`);
+export const posicionFoto = (e: Encuadre) => ENCUADRES.find((x) => x.id === e)?.pos ?? '50% 50%';
+
+/** Lo que se guarda de cada curso. Título y detalle vacíos = se arman solos. Foto vacía = se ve la ilustración. */
+export type CaratulaCfg = { motivo: Motivo; paleta: Paleta; titulo: string; detalle: string; foto: string; encuadre: Encuadre };
 
 export type CaratulaProps = {
   motivo: Motivo;
@@ -151,6 +178,8 @@ export type CaratulaProps = {
   detalle: string;
   /** Lucecitas encendidas: una por lugar del grupo (como en la agenda). */
   luces: number;
+  foto: string;
+  encuadre: Encuadre;
 };
 
 const esMotivo = (v: unknown): v is Motivo => MOTIVOS.some((m) => m.id === v);
@@ -166,6 +195,8 @@ export function normalizarCaratula(raw: unknown, tipo: string, orden = 0): Carat
     paleta: esPaleta(r.paleta) ? r.paleta : PALETAS_ORDEN[Math.abs(orden) % PALETAS_ORDEN.length],
     titulo: typeof r.titulo === 'string' ? r.titulo.slice(0, 40) : '',
     detalle: typeof r.detalle === 'string' ? r.detalle.slice(0, 48) : '',
+    foto: typeof r.foto === 'string' && (FOTOS.some((f) => f.id === r.foto) || esFotoSubida(r.foto)) ? r.foto : '',
+    encuadre: ENCUADRES.find((e) => e.id === r.encuadre)?.id ?? 'centro',
   };
 }
 
@@ -204,13 +235,15 @@ export function propsCaratula(c: CursoMin, cupo: number | null = cupoDe(c)): Car
     titulo: cfg.titulo.trim() || c.corto?.trim() || c.nombre,
     detalle: cfg.detalle.trim() || detalleAuto(c, cupo),
     luces: lucesDe(c, cupo),
+    foto: cfg.foto,
+    encuadre: cfg.encuadre,
   };
 }
 
 /** Huella corta de lo que se dibuja: cambia cuando cambia la carátula (sirve para la dirección de la imagen que se comparte). */
 export function huellaCaratula(c: CaratulaProps): string {
   let h = 2166136261;
-  for (const ch of JSON.stringify([c.motivo, c.paleta, c.titulo, c.detalle, c.luces])) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  for (const ch of JSON.stringify([c.motivo, c.paleta, c.titulo, c.detalle, c.luces, ...(c.foto ? [c.foto, c.encuadre] : [])])) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return (h >>> 0).toString(36);
 }
 

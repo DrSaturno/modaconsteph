@@ -50,7 +50,7 @@ export default async function FichaCurso({ params }: PageProps<'/cursos/[slug]'>
             <p className="lead">{c.resumen}</p>
             <p style={{ marginTop: 22 }}><CopiarLink url={`${siteUrl()}/cursos/${c.slug}`} titulo={c.nombre} /></p>
           </div>
-          <Caratula {...propsCaratula(c)} className="cv-ficha" />
+          <Caratula {...propsCaratula(c)} className="cv-ficha" sizes="(max-width: 980px) 440px, 470px" prioridad />
         </div>
       </section>
       <section className="pagina">

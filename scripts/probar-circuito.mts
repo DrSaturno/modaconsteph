@@ -175,6 +175,23 @@ const alters = readFileSync('db/schema.sql', 'utf8').split('\n').filter((l) => /
 for (const l of [...alters, ...alters]) await query(l);
 ok('actualizar la base dos veces no cambia nada', (await fila(xm1)).origen === 'whatsapp');
 
+console.log('\nFotos de los cursos');
+const Fo = await import('../src/lib/fotos');
+const Ca = await import('../src/lib/caratula');
+const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(300_000, 7)]);
+const sf = await Fo.guardarFoto(jpg, 'Mi foto');
+const fid = 'foto' in sf ? sf.foto.id : '';
+ok('guarda la foto y la devuelve igual', !!fid && !!(await Fo.leerFoto(fid))?.equals(jpg), sf);
+ok('rechaza lo que no es una foto y lo que pesa de más', 'error' in (await Fo.guardarFoto(Buffer.from('<svg onload=alert(1)>'), 'x')) && 'error' in (await Fo.guardarFoto(Buffer.concat([jpg, Buffer.alloc(700_000)]), 'x')));
+const cfgFoto = (foto: unknown) => Ca.normalizarCaratula({ foto }, 'presencial').foto;
+ok('solo acepta fotos de la galería o subidas', cfgFoto('labiales') === 'labiales' && cfgFoto(fid) === fid && cfgFoto('../../.env') === '' && cfgFoto(undefined) === '');
+ok('están todos los archivos de la galería', (await Promise.all(Ca.FOTOS.map((x) => Fo.leerFoto(x.id)))).every(Boolean));
+const cf = await una(`select id, caratula from cursos limit 1`);
+await query(`update cursos set caratula = $2::text::jsonb where id = $1`, [cf.id, JSON.stringify({ ...cf.caratula, foto: fid })]);
+ok('no borra una foto en uso', (await Fo.borrarFotoSubida(fid)).length === 1 && !!(await Fo.leerFoto(fid)));
+await query(`update cursos set caratula = $2::text::jsonb where id = $1`, [cf.id, JSON.stringify(cf.caratula)]);
+ok('borra la que nadie usa', (await Fo.borrarFotoSubida(fid)).length === 0 && (await Fo.leerFoto(fid)) === null);
+
 console.log('\nHorarios');
 for (const [t, h] of [['15 a 17 horas', '15:00'], ['11:00 a 13:30', '11:00'], ['19 h', '19:00'], ['19:00 a 20:30 h (Argentina)', '19:00'], ['a confirmar', null]] as const) ok(`"${t}" empieza ${h ?? '(sin hora)'}`, horaDeInicio(t) === h, horaDeInicio(t));
 

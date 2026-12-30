@@ -4,9 +4,11 @@ import { useState, type FormEvent } from 'react';
 import { MOTIVOS, PALETAS, PALETAS_ORDEN, normalizarCaratula, propsCaratula, type Motivo, type Paleta } from '@/lib/caratula';
 import { peso } from '@/lib/format';
 import { Caratula, MiniMotivo } from '@/components/Caratula';
+import type { FotoSubida } from '@/lib/fotos';
 import { guardarCurso } from '../../actions';
 import { Formulario } from '../Formulario';
 import { CamposFecha, FECHA_VACIA } from './CamposFecha';
+import { ElegirFoto } from './ElegirFoto';
 
 export type CursoEdit = {
   id: string; nombre: string; tipo: string; kind: string; lugar: string; duracion: string; resumen: string; descripcion: string;
@@ -18,9 +20,11 @@ export type CursoEdit = {
 
 const ROTULO: Record<string, string> = { presencial: 'Presencial', online: 'Online', '1a1': '1 a 1', regalo: 'Gift card' };
 
-export function FormCurso({ curso }: { curso?: CursoEdit }) {
+export function FormCurso({ curso, fotos }: { curso?: CursoEdit; fotos: FotoSubida[] }) {
   const editando = !!curso;
   const cfg = normalizarCaratula(curso?.caratula, curso?.tipo ?? 'presencial', curso?.orden);
+  const [foto, setFoto] = useState(curso ? cfg.foto : 'telas'); // un curso nuevo arranca con foto, como los demás
+  const [encuadre, setEncuadre] = useState(cfg.encuadre);
   const [pv, setPv] = useState({
     nombre: curso?.nombre ?? '', tipo: curso?.tipo ?? 'presencial', resumen: curso?.resumen ?? '', incluye: curso?.incluye ?? [],
     precio: curso?.precio ?? null, lista: curso?.precio_lista ?? null, lugar: curso?.lugar ?? '',
@@ -46,7 +50,7 @@ export function FormCurso({ curso }: { curso?: CursoEdit }) {
   const kind = pv.tipo === 'regalo' ? 'regalo' : pv.tipo === '1a1' ? (pv.reservaComo === 'consulta' ? 'consulta' : 'slot') : 'fecha';
   const conFecha = !editando && (kind === 'fecha' || kind === 'slot');
   const datosCaratula = { nombre: pv.nombre.trim() || 'Nombre del curso', tipo: pv.tipo, kind, duracion: pv.duracion.trim() };
-  const caratula = propsCaratula({ ...datosCaratula, caratula: { motivo: pv.motivo, paleta: pv.paleta, titulo: pv.titulo, detalle: pv.detalle } }, pv.cupo);
+  const caratula = propsCaratula({ ...datosCaratula, caratula: { motivo: pv.motivo, paleta: pv.paleta, titulo: pv.titulo, detalle: pv.detalle, foto, encuadre } }, pv.cupo);
   const detalleAuto = propsCaratula({ ...datosCaratula, caratula: { motivo: pv.motivo, paleta: pv.paleta } }, pv.cupo).detalle;
 
   return (
@@ -89,7 +93,9 @@ export function FormCurso({ curso }: { curso?: CursoEdit }) {
               <input id="caratula_detalle" name="caratula_detalle" maxLength={48} defaultValue={cfg.detalle} placeholder={detalleAuto} />
               <small>También solo al compartir el link. Si la dejás vacía, se arma sola con el formato y los lugares.</small></div>
           </div>
-          <div className="f" role="radiogroup" aria-labelledby="lbl-motivo">
+          <ElegirFoto foto={foto} encuadre={encuadre} subidas={fotos} onFoto={(f) => { setFoto(f); setEncuadre('centro'); }} onEncuadre={setEncuadre} dibujo={<MiniMotivo motivo={pv.motivo} paleta={pv.paleta} />} />
+          {/* con foto quedan escondidas, no se sacan: así se conserva el dibujo que tenía el curso */}
+          <div className="f" role="radiogroup" aria-labelledby="lbl-motivo" hidden={!!foto}>
             <span id="lbl-motivo" className="lbl">Ilustración</span>
             <div className="opts">
               {MOTIVOS.map((m) => (
@@ -101,7 +107,7 @@ export function FormCurso({ curso }: { curso?: CursoEdit }) {
               ))}
             </div>
           </div>
-          <div className="f" role="radiogroup" aria-labelledby="lbl-colores">
+          <div className="f" role="radiogroup" aria-labelledby="lbl-colores" hidden={!!foto}>
             <span id="lbl-colores" className="lbl">Colores</span>
             <div className="opts">
               {PALETAS_ORDEN.map((p) => {

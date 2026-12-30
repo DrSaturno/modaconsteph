@@ -199,6 +199,14 @@ create table if not exists limites (
 );
 create index if not exists limites_idx on limites (clave, en);
 
+-- fotos que Steph sube para sus cursos (las de la galería fija están en public/img/cursos)
+create table if not exists fotos (
+  id         uuid primary key default gen_random_uuid(),
+  nombre     text not null default '',
+  datos      bytea not null check (octet_length(datos) <= 1000000),
+  created_at timestamptz not null default now()
+);
+
 -- Seguridad: Supabase publica las tablas de `public` por su API (con la clave anónima). Acá no hace falta:
 -- la web entra directo a Postgres con el rol dueño de las tablas, que no pasa por RLS.
 -- Con RLS activada y sin políticas, y sacando los permisos a los roles de la API, esa puerta queda cerrada.
@@ -214,5 +222,9 @@ begin
   end if;
   if exists (select 1 from pg_roles where rolname = 'authenticated') then
     revoke all on all tables in schema public from authenticated;
+  end if;
+  -- el usuario con el que entra la web (ver README): una tabla nueva no le da permisos sola
+  if exists (select 1 from pg_roles where rolname = 'mcs_web') then
+    grant select, insert, delete on fotos to mcs_web;
   end if;
 end $$;

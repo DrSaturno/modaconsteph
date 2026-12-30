@@ -198,7 +198,7 @@ export async function cargarBase(q: Query) {
 /* Catálogo: lo que Steph ofrece hoy en la web actual (precios y textos tomados de ahí). */
 type CursoSeed = {
   slug: string; nombre: string; corto: string; tipo: string; kind: string; lugar: string; duracion: string;
-  resumen: string; incluye: string[]; que_traer: string; caratula: { motivo: string; paleta: string };
+  resumen: string; incluye: string[]; que_traer: string; caratula: { motivo: string; paleta: string; foto?: string };
   precio: number | null; precio_lista: number | null; sena_modo: string; sena_valor: number; orden: number;
 };
 export const CURSOS_SEED: CursoSeed[] = [
@@ -206,24 +206,24 @@ export const CURSOS_SEED: CursoSeed[] = [
     lugar: 'Estudio en Belgrano, CABA', duracion: '2 h 30',
     resumen: 'Una experiencia práctica en un grupo de hasta 4 alumnas: revisión de neceser, automaquillaje y diagnóstico de colorimetría personal.',
     incluye: ['Revisión de tu neceser', 'Práctica de automaquillaje', 'Diagnóstico de colorimetría personal'], que_traer: 'Tu neceser.',
-    caratula: { motivo: 'abanico', paleta: 'taller' }, precio: 75000, precio_lista: 85000, sena_modo: 'pct', sena_valor: 30, orden: 1 },
+    caratula: { motivo: 'abanico', paleta: 'taller', foto: 'abanico' }, precio: 75000, precio_lista: 85000, sena_modo: 'pct', sena_valor: 30, orden: 1 },
   { slug: 'colorimetria-avanzada', nombre: 'Colorimetría avanzada', corto: 'Colorimetría avanzada', tipo: 'online', kind: 'fecha',
     lugar: 'Online, en vivo', duracion: '4 clases de 1 h 30',
     resumen: 'Formación intensiva online de 4 clases para profundizar en el diagnóstico cromático, las mezclas de pigmentos y el ajuste de tonos.',
     incluye: ['4 clases en vivo', 'Material digital', 'Certificado'], que_traer: 'El material lo recibís en tu cuenta.',
-    caratula: { motivo: 'mezcla', paleta: 'ciruela' }, precio: 83000, precio_lista: 95000, sena_modo: 'pct', sena_valor: 30, orden: 2 },
+    caratula: { motivo: 'mezcla', paleta: 'ciruela', foto: 'telas' }, precio: 83000, precio_lista: 95000, sena_modo: 'pct', sena_valor: 30, orden: 2 },
   { slug: 'sesion-automaquillaje', nombre: 'Sesión de automaquillaje', corto: 'Sesión de automaquillaje', tipo: '1a1', kind: 'slot',
     lugar: 'Estudio en Belgrano, CABA', duracion: '2 h',
     resumen: 'Aprendé a maquillarte según tus rasgos, tu estilo y tus necesidades en una sesión personalizada de 2 horas. Descubrí las técnicas, colores y productos ideales para potenciar tu belleza de forma práctica y sencilla.',
-    incluye: [], que_traer: 'Tu neceser.', caratula: { motivo: 'espejo', paleta: 'espejo' }, precio: 135000, precio_lista: null, sena_modo: 'pct', sena_valor: 30, orden: 3 },
+    incluye: [], que_traer: 'Tu neceser.', caratula: { motivo: 'espejo', paleta: 'espejo', foto: 'labiales' }, precio: 135000, precio_lista: null, sena_modo: 'pct', sena_valor: 30, orden: 3 },
   { slug: 'sesion-integral', nombre: 'Automaquillaje, estilismo y colorimetría', corto: 'Sesión integral', tipo: '1a1', kind: 'slot',
     lugar: 'Estudio en Belgrano, CABA', duracion: 'A coordinar',
     resumen: 'Trabajaremos sobre el autoconocimiento estético, combinando la teoría del color con la práctica de automaquillaje.',
-    incluye: [], que_traer: 'Tu neceser.', caratula: { motivo: 'arco', paleta: 'arcos' }, precio: 165000, precio_lista: null, sena_modo: 'pct', sena_valor: 30, orden: 4 },
+    incluye: [], que_traer: 'Tu neceser.', caratula: { motivo: 'arco', paleta: 'arcos', foto: 'prendas' }, precio: 165000, precio_lista: null, sena_modo: 'pct', sena_valor: 30, orden: 4 },
   { slug: 'asesoria-imagen', nombre: 'Asesoría de imagen integral', corto: 'Asesoría de imagen', tipo: '1a1', kind: 'consulta',
     lugar: 'Virtual', duracion: 'Entrevista inicial',
     resumen: 'Una experiencia personalizada donde transformás tu imagen de forma estratégica.',
-    incluye: [], que_traer: '', caratula: { motivo: 'perchero', paleta: 'perchero' }, precio: null, precio_lista: null, sena_modo: 'ninguna', sena_valor: 0, orden: 5 },
+    incluye: [], que_traer: '', caratula: { motivo: 'perchero', paleta: 'perchero', foto: 'blusa' }, precio: null, precio_lista: null, sena_modo: 'ninguna', sena_valor: 0, orden: 5 },
   { slug: 'gift-card', nombre: 'Gift card de experiencia', corto: 'Gift card', tipo: 'regalo', kind: 'regalo',
     lugar: 'Se envía por mail', duracion: 'Se usa cuando quiera',
     resumen: 'Regalá disfrutar una sesión de maquillaje, colorimetría e imagen personal. Un regalo pensado para quienes desean aprender, descubrir nuevos recursos y potenciar su estilo de la mano de una profesional.',

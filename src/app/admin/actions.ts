@@ -7,7 +7,8 @@ import { claveCorrecta, hashClave } from '@/lib/hash';
 import { permitir } from '@/lib/limites';
 import { query, tx } from '@/lib/db';
 import { entero, instanteAR, horaDeInicio, lineas, slugify, texto } from '@/lib/admin-form';
-import { normalizarCaratula } from '@/lib/caratula';
+import { esFotoSubida, normalizarCaratula } from '@/lib/caratula';
+import { borrarFotoSubida, guardarFoto, listarFotos, type FotoSubida } from '@/lib/fotos';
 import { encolar, enviarAhora, enviarMail, reintentarFallidos } from '@/lib/mail/cola';
 import { usarPrecioDelCurso } from '@/lib/precios';
 import { confirmarPago } from '@/lib/reservas';
@@ -176,6 +177,7 @@ function datosCurso(f: FormData) {
     caratula: JSON.stringify(normalizarCaratula({
       motivo: texto(f, 'caratula_motivo'), paleta: texto(f, 'caratula_paleta'),
       titulo: texto(f, 'caratula_titulo'), detalle: texto(f, 'caratula_detalle'),
+      foto: texto(f, 'caratula_foto'), encuadre: texto(f, 'caratula_encuadre'),
     }, tipo)),
     precio: entero(f, 'precio'), precio_lista: entero(f, 'precio_lista'),
     sena_modo: senaModo, sena_valor: senaModo === 'ninguna' ? 0 : entero(f, 'sena_valor') ?? 0,
@@ -230,6 +232,20 @@ async function avisarListaEspera(cursoId: string, fecha: Date, otras: string) {
   await enviarAhora(ids);
 }
 
+/** Llega ya achicada desde el navegador (ver ElegirFoto). */
+export async function subirFoto(f: FormData): Promise<{ foto: FotoSubida } | { error: string }> {
+  await requerirAdmin({ soloAdmin: true });
+  const archivo = f.get('foto');
+  if (!(archivo instanceof Blob)) return { error: 'Elegí una foto.' };
+  return guardarFoto(Buffer.from(await archivo.arrayBuffer()), texto(f, 'nombre'));
+}
+
+export async function borrarFoto(id: string): Promise<Estado> {
+  await requerirAdmin({ soloAdmin: true });
+  const usan = await borrarFotoSubida(String(id));
+  return usan.length ? { error: `No la borré porque la usa: ${usan.join(', ')}. Elegí otra foto en ese curso, guardá y después borrala.` } : {};
+}
+
 export async function guardarCurso(_: Estado, f: FormData): Promise<Estado> {
   await requerirAdmin({ soloAdmin: true });
   const id = texto(f, 'id');
@@ -237,6 +253,8 @@ export async function guardarCurso(_: Estado, f: FormData): Promise<Estado> {
   if (c.nombre.length < 3) return { error: 'Escribí el nombre del curso.' };
   if (!c.resumen) return { error: 'Escribí una descripción corta: es lo que ve la alumna en la tarjeta.' };
   if (c.kind !== 'consulta' && c.precio == null) return { error: 'Indicá el precio actual.' };
+  const foto = texto(f, 'caratula_foto');
+  if (esFotoSubida(foto) && !(await listarFotos()).some((x) => x.id === foto)) return { error: 'La foto elegida ya no está. Elegí otra.' };
   const conFecha = !id && (c.kind === 'fecha' || c.kind === 'slot');
   let fe: DatosFecha | null = null;
   if (conFecha) {

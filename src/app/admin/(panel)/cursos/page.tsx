@@ -55,7 +55,7 @@ async function Contenido({ searchParams }: PageProps<'/admin/cursos'>) {
             <section className="card" key={c.id} aria-label={c.nombre} style={c.activo ? undefined : { opacity: 0.7 }}>
               <div className="curso-h">
                 <div className="curso-id">
-                  <div className="curso-th"><Caratula {...propsCaratula({ nombre: c.nombre, corto: c.corto, tipo: c.tipo, kind: c.kind, duracion: c.duracion, caratula: c.caratula, orden: c.orden, fechas: fs.map((f) => ({ cupo: f.cupo })) })} className="cv-chica" /></div>
+                  <div className="curso-th"><Caratula {...propsCaratula({ nombre: c.nombre, corto: c.corto, tipo: c.tipo, kind: c.kind, duracion: c.duracion, caratula: c.caratula, orden: c.orden, fechas: fs.map((f) => ({ cupo: f.cupo })) })} className="cv-chica" sizes="132px" /></div>
                   <div>
                     <h2 style={{ margin: 0 }}><Link href={`/admin/cursos/${c.id}`}>{c.nombre}</Link></h2>
                     <small style={{ color: 'var(--muted)' }}>{c.precio ? `${peso(c.precio)} · ` : ''}{c.duracion}</small>

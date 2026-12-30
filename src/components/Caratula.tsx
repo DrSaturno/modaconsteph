@@ -1,5 +1,6 @@
+import Image from 'next/image';
 import { useId, type CSSProperties } from 'react';
-import { PALETAS, type CaratulaProps, type Paleta } from '@/lib/caratula';
+import { PALETAS, posicionFoto, urlFoto, type CaratulaProps, type Paleta } from '@/lib/caratula';
 import { Escena, coloresEscena } from './caratula-objetos';
 import './caratula.css';
 
@@ -16,9 +17,18 @@ export function coloresCaratula(paleta: Paleta): CSSProperties {
  * así que los lectores de pantalla la saltean. Desde el estilo "escenario" la imagen va sin texto: el título y el detalle
  * (`titulo`, `detalle`, `luces`) solo se usan en la imagen que se ve al compartir el link.
  */
-export function Caratula({ motivo, paleta, className }: CaratulaProps & { className?: string }) {
+export function Caratula({ motivo, paleta, foto, encuadre, className, sizes = '(max-width: 640px) 100vw, 480px', prioridad }: CaratulaProps & {
+  className?: string; sizes?: string; /** Está a la vista apenas abre la página: se carga primero. */ prioridad?: boolean;
+}) {
   const uid = useId().replace(/\W/g, '');
   const P = PALETAS[paleta] ?? PALETAS.ciruela;
+  if (foto) {
+    return (
+      <div className={`cv cv-foto${className ? ` ${className}` : ''}`} aria-hidden="true">
+        <Image src={urlFoto(foto)} alt="" fill sizes={sizes} style={{ objectFit: 'cover', objectPosition: posicionFoto(encuadre) }} loading={prioridad ? 'eager' : 'lazy'} fetchPriority={prioridad ? 'high' : undefined} />
+      </div>
+    );
+  }
   return (
     <div className={`cv${className ? ` ${className}` : ''}`} style={coloresCaratula(paleta)} aria-hidden="true">
       <svg className="cv-art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" focusable="false">

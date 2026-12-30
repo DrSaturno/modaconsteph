@@ -1,8 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ImageResponse } from 'next/og';
+import sharp from 'sharp';
 import { getCurso } from '@/lib/catalogo';
-import { PALETAS, conAlfa, propsCaratula, tamanoTitulo } from '@/lib/caratula';
+import { BORGONA, FONDO, PALETAS, ROSA_CLARO, conAlfa, posicionFoto, propsCaratula, tamanoTitulo } from '@/lib/caratula';
+import { leerFoto } from '@/lib/fotos';
 import { ilustracionSvg } from '@/lib/caratula-svg';
 
 /*
@@ -26,6 +28,38 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
   ]);
 
   const c = propsCaratula(curso);
+  const opciones = {
+    ...size,
+    headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
+    fonts: [
+      { name: 'Poppins', data: titulos, weight: 700 as const, style: 'normal' as const },
+      { name: 'Poppins', data: cuerpo, weight: 500 as const, style: 'normal' as const },
+    ],
+  };
+
+  const foto = c.foto ? await leerFoto(c.foto) : null;
+  if (foto) {
+    const png = new ImageResponse(
+      (
+        <div style={{ width: 1200, height: 630, display: 'flex', fontFamily: 'Poppins', background: BORGONA, color: FONDO }}>
+          <div style={{ width: 600, height: 630, padding: '58px 48px 60px 64px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', fontSize: 23, letterSpacing: 4.2, textTransform: 'uppercase', color: ROSA_CLARO }}>Moda con Steph</div>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <div style={{ fontWeight: 700, fontSize: Math.round(tamanoTitulo(c.titulo, 62) * 7.2), lineHeight: 1.08, letterSpacing: -1.5 }}>{c.titulo}</div>
+              <div style={{ marginTop: 24, fontSize: 28, color: ROSA_CLARO }}>{c.detalle}</div>
+            </div>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`data:image/jpeg;base64,${foto.toString('base64')}`} width={600} height={630} alt="" style={{ objectFit: 'cover', objectPosition: posicionFoto(c.encuadre) }} />
+        </div>
+      ),
+      opciones,
+    );
+    // con una foto, el PNG pasa de 1 MB y WhatsApp puede no mostrarlo: en JPG queda cerca de 100 KB
+    const jpg = await sharp(Buffer.from(await png.arrayBuffer())).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+    return new Response(new Uint8Array(jpg), { headers: { ...opciones.headers, 'Content-Type': 'image/jpeg' } });
+  }
+
   const P = PALETAS[c.paleta] ?? PALETAS.ciruela;
   const dibujo = `data:image/svg+xml;base64,${Buffer.from(ilustracionSvg(c.motivo, c.paleta)).toString('base64')}`;
   const luz = { width: 25, height: 25, borderRadius: 25, background: P.chispa, boxShadow: `0 0 16px 6px ${conAlfa(P.chispa, 0.7)}` };
@@ -49,13 +83,6 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
         </div>
       </div>
     ),
-    {
-      ...size,
-      headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
-      fonts: [
-        { name: 'Poppins', data: titulos, weight: 700, style: 'normal' },
-        { name: 'Poppins', data: cuerpo, weight: 500, style: 'normal' },
-      ],
-    },
+    opciones,
   );
 }
