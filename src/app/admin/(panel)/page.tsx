@@ -73,7 +73,7 @@ async function Contenido({ searchParams }: PageProps<'/admin'>) {
                   <Insignia tono={p.libres === 0 ? 'bad' : p.libres <= 2 ? 'warn' : 'good'}>{p.libres === 0 ? 'Completo' : `${p.libres} libres de ${p.cupo}`}</Insignia></div>
                 <small style={{ color: 'var(--muted)' }}>{etiquetaFecha({ inicio: new Date(p.inicio).toISOString(), otrasClases: p.otras_clases })} · {p.hora}</small>
                 <div style={{ marginTop: 6, fontSize: 14 }}>
-                  {gente.length ? gente.map((g) => <div key={g.nombre + g.estado}>{g.nombre} {g.estado === 'pendiente' ? <Insignia tono="bad">falta pago</Insignia> : g.monto_pagado < g.monto_total ? <Insignia tono="warn">dejó seña</Insignia> : <Insignia tono="good">pagó</Insignia>}</div>) : <span style={{ color: 'var(--muted)' }}>Todavía no hay reservas.</span>}
+                  {gente.length ? gente.map((g) => <div key={g.nombre + g.estado}>{g.nombre} {g.estado === 'pendiente' ? <Insignia tono="bad">falta pago</Insignia> : g.monto_total > 0 && !g.monto_pagado ? <Insignia tono="bad">falta pago</Insignia> : g.monto_pagado < g.monto_total ? <Insignia tono="warn">dejó seña</Insignia> : <Insignia tono="good">pagó</Insignia>}</div>) : <span style={{ color: 'var(--muted)' }}>Todavía no hay reservas.</span>}
                 </div>
               </div>
             );

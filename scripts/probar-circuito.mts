@@ -133,6 +133,48 @@ ok('al cambiar el precio del curso, sus fechas lo toman', (await usarPrecioDelCu
 ok('la reserva ya hecha mantiene su precio', (await estado(vieja)).monto_total === 111000);
 ok('la reserva nueva usa el del curso', (await estado(codigoDe(await reservar(fp, 'transferencia')))).monto_total === curso.precio);
 
+console.log('\nAlumnas cargadas a mano e historial');
+const A = await import('../src/lib/alumnas');
+const P = await import('../src/lib/personas');
+const manual = (x: object) => A.cargarAlumna({ cursoId: curso.id, cursoNuevo: '', fechaId: '', dia: '', horario: '', nombre: '', email: '', tel: '', origen: 'whatsapp', metodo: 'efectivo', precio: 50000, pago: 'total', sena: null, notas: '', aunqueCompleta: false, avisar: false, ...x });
+const fila = (id: string) => una(`select r.*, f.estado as f_estado, f.inicio from reservas r join fechas f on f.id = r.fecha_id where r.id = $1`, [id]);
+const libres = async (f: string) => (await una(`select libres from fechas_cupo where id = $1`, [f])).libres;
+const idDe = (r: Awaited<ReturnType<typeof manual>>) => { if (!r.ok) throw new Error(r.error); return r.id; };
+const fm = await nuevaFecha(2, 15);
+correos = [];
+const xm1 = idDe(await manual({ fechaId: fm, nombre: 'Camila Rossi', tel: '11 5555-1234', pago: 'sena', sena: 20000 }));
+ok('ocupa un lugar y queda confirmada con su seña', (await libres(fm)) === 1 && (await fila(xm1)).estado === 'confirmada' && (await fila(xm1)).monto_pagado === 20000 && (await fila(xm1)).monto_total === 50000);
+ok('sin tildar el aviso no sale ningún mail', correos.length === 0 && (await query(`select 1 from mails where reserva_id = $1`, [xm1])).length === 0);
+const rep = await manual({ fechaId: fm, nombre: 'Cami Rossi', tel: '+54 9 11 5555 1234' });
+ok('no deja cargar dos veces a la misma persona', !rep.ok && /ya está anotada/.test(rep.error), rep);
+const xm2 = idDe(await manual({ fechaId: fm, nombre: 'Lucía Paz', email: 'lucia@prueba.test', avisar: true }));
+ok('con el aviso: le llega la confirmación solo a ella y quedan los recordatorios', correos.length === 1 && correos[0].para === 'lucia@prueba.test' && !/\[/.test(correos[0].texto) && (await query(`select 1 from mails where reserva_id = $1 and estado = 'pendiente'`, [xm2])).length === 4, correos);
+const llena = await manual({ fechaId: fm, nombre: 'Tercera Persona' });
+ok('fecha completa: avisa, y entra solo si Steph lo confirma', !llena.ok && /completa/.test(llena.error) && (await manual({ fechaId: fm, nombre: 'Tercera Persona', aunqueCompleta: true })).ok, llena);
+const web = await reservar(fm, 'transferencia');
+ok('la web no vende más lugares en esa fecha', !web.ok && /completaron/.test(web.error), web);
+const fw = await nuevaFecha(3, 16);
+await reservar(fw, 'transferencia', { nombre: 'Julia Web', email: 'julia@prueba.test' });
+const jw = await manual({ fechaId: fw, nombre: 'Julia Web', email: 'JULIA@prueba.test' });
+ok('si ya reservó por la web sin pagar, manda a marcar ese pago', !jw.ok && /Marcar pago recibido/.test(jw.error), jw);
+
+const xv1 = idDe(await manual({ dia: '2026-03-14', horario: '11 a 13', nombre: 'Camila Rossi', email: 'cami@prueba.test', tel: '1155551234' }));
+const xv2 = idDe(await manual({ dia: '2026-03-14', horario: '', nombre: 'Ana Pérez', precio: null }));
+ok('un curso viejo crea su fecha una sola vez, cerrada y con la fecha de entonces', (await fila(xv1)).fecha_id === (await fila(xv2)).fecha_id && (await fila(xv1)).f_estado === 'cerrada' && new Date((await fila(xv1)).created_at).getFullYear() === 2026 && new Date((await fila(xv1)).created_at).getMonth() === 2);
+const xo1 = idDe(await manual({ cursoId: '', cursoNuevo: 'Taller de estilo', dia: '2025-08-02', nombre: 'Camila Rossi', tel: '1155551234' }));
+const xo2 = idDe(await manual({ cursoId: '', cursoNuevo: 'taller de  estilo', dia: '2025-08-02', nombre: 'Ana Pérez' }));
+ok('un curso que no estaba se crea oculto y una sola vez', (await fila(xo1)).curso_id === (await fila(xo2)).curso_id && (await una(`select activo from cursos where id = $1`, [(await fila(xo1)).curso_id])).activo === false);
+ok('junta todos los cursos de la misma persona', (await A.reservasDePersona(xm1))?.length === 3 && (await A.reservasDePersona(xv2))?.length === 2, (await A.reservasDePersona(xm1))?.length);
+const per = (nombre: string, email = '', tel = '') => ({ nombre, email, tel });
+ok('dos personas con el mismo teléfono no se mezclan', P.agruparPersonas([per('Ana Paz', '', '1144443333'), per('Inés Paz', '', '1144443333')]).length === 2);
+await A.corregirPersona(xm2, per('Lucía Paz', 'lucia.nueva@prueba.test', ''));
+ok('al corregir el mail, los recordatorios van al nuevo', (await query(`select 1 from mails where reserva_id = $1 and estado = 'pendiente' and para = 'lucia.nueva@prueba.test'`, [xm2])).length === 4);
+ok('datos incompletos no se guardan', !(await manual({ fechaId: fw, nombre: 'Al' })).ok && !(await manual({ fechaId: fw, nombre: 'Sin Seña', pago: 'sena' })).ok && !(await manual({ nombre: 'Sin Fecha' })).ok && !(await manual({ fechaId: fw, nombre: 'Mail Malo', email: 'x@' })).ok);
+const { readFileSync } = await import('node:fs');
+const alters = readFileSync('db/schema.sql', 'utf8').split('\n').filter((l) => /^alter table reservas/.test(l));
+for (const l of [...alters, ...alters]) await query(l);
+ok('actualizar la base dos veces no cambia nada', (await fila(xm1)).origen === 'whatsapp');
+
 console.log('\nHorarios');
 for (const [t, h] of [['15 a 17 horas', '15:00'], ['11:00 a 13:30', '11:00'], ['19 h', '19:00'], ['19:00 a 20:30 h (Argentina)', '19:00'], ['a confirmar', null]] as const) ok(`"${t}" empieza ${h ?? '(sin hora)'}`, horaDeInicio(t) === h, horaDeInicio(t));
 

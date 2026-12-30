@@ -27,6 +27,8 @@ if (!hay.rows[0]?.r) {
   await cargarCatalogo(q);
   await cargarDemo(q);
   console.log('[base de prueba] creada con el catálogo actual y alumnas de ejemplo');
+} else {
+  await db.exec(fs.readFileSync('db/schema.sql', 'utf8')); // suma lo nuevo sin tocar los datos
 }
 
 // de a un cliente por vez: con varios a la vez, el servidor de prueba mezcla las consultas de unos con las de otros

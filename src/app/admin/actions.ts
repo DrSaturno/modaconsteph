@@ -11,6 +11,8 @@ import { normalizarCaratula } from '@/lib/caratula';
 import { encolar, enviarAhora, enviarMail, reintentarFallidos } from '@/lib/mail/cola';
 import { usarPrecioDelCurso } from '@/lib/precios';
 import { confirmarPago } from '@/lib/reservas';
+import { cargarAlumna, corregirPersona } from '@/lib/alumnas';
+import { METODOS, ORIGENES } from '@/lib/personas';
 import { etiquetaFecha } from '@/lib/format';
 import { siteUrl } from '@/lib/ajustes';
 
@@ -89,6 +91,45 @@ export async function guardarNotaReserva(f: FormData) {
   await requerirAdmin({ soloAdmin: true });
   await query(`update reservas set notas = $2, updated_at = now() where id = $1`, [texto(f, 'id'), texto(f, 'notas').slice(0, 1000)]);
   revalidatePath('/admin/reservas');
+}
+
+/* ---------- Alumnas ---------- */
+
+/** Carga a mano una alumna que compró por fuera de la web. */
+export async function sumarAlumna(_: Estado, f: FormData): Promise<Estado> {
+  await requerirAdmin({ soloAdmin: true });
+  const uuid = (k: string) => (/^[0-9a-f-]{36}$/i.test(texto(f, k)) ? texto(f, k) : '');
+  const pago = texto(f, 'pago');
+  const nombre = texto(f, 'nombre').slice(0, 80);
+  const r = await cargarAlumna({
+    cursoId: uuid('curso'), cursoNuevo: texto(f, 'curso_nuevo'), fechaId: uuid('fecha'), dia: texto(f, 'dia'), horario: texto(f, 'horario'),
+    nombre, email: texto(f, 'email').slice(0, 120), tel: texto(f, 'tel').slice(0, 40),
+    origen: texto(f, 'origen') in ORIGENES && texto(f, 'origen') !== 'web' ? texto(f, 'origen') : 'otro',
+    metodo: texto(f, 'metodo') in METODOS ? texto(f, 'metodo') : 'otro',
+    precio: entero(f, 'precio'), pago: pago === 'sena' || pago === 'nada' ? pago : 'total', sena: entero(f, 'sena'),
+    notas: texto(f, 'notas').slice(0, 1000), aunqueCompleta: !!texto(f, 'aunque_completa'), avisar: !!texto(f, 'avisar'),
+  });
+  if (!r.ok) return { error: r.error };
+  updateTag('catalogo');
+  revalidatePath('/admin', 'layout');
+  return { ok: `Listo, ${nombre} quedó cargada.${r.mail === 'enviado' ? ' Ya le mandamos el mail de confirmación.' : r.mail === 'fallo' ? ' El mail de confirmación no salió: avisale por WhatsApp.' : ''}` };
+}
+
+export async function corregirAlumna(_: Estado, f: FormData): Promise<Estado> {
+  await requerirAdmin({ soloAdmin: true });
+  const error = await corregirPersona(texto(f, 'id'), { nombre: texto(f, 'nombre').slice(0, 80), email: texto(f, 'email').slice(0, 120), tel: texto(f, 'tel').slice(0, 40) });
+  if (error) return { error };
+  revalidatePath('/admin', 'layout');
+  return { ok: 'Datos corregidos en todos sus cursos.' };
+}
+
+/** Borra una carga hecha a mano por error. Las reservas de la web no se borran: se cancelan. */
+export async function borrarCargaManual(f: FormData) {
+  await requerirAdmin({ soloAdmin: true });
+  await query(`delete from reservas where id = $1 and origen <> 'web'`, [texto(f, 'id')]);
+  updateTag('catalogo');
+  revalidatePath('/admin', 'layout');
+  redirect('/admin/alumnas?ok=borrada');
 }
 
 /* ---------- Consultas ---------- */

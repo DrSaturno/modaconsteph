@@ -1,17 +1,14 @@
 import 'server-only';
-import crypto from 'node:crypto';
 import { z } from 'zod';
 import { query, tx } from './db';
 import { leerAjustes } from './ajustes';
+import { generarCodigo } from './codigo';
 import { calcularSena, esEmail, fechaLarga, precioEfectivo } from './format';
 import { permitir } from './limites';
 import { encolar, enviarAhora, programarConfirmada } from './mail/cola';
 import { buscarPagoAprobado, crearPreferencia, mpConfigurado, simulacroActivo, type PagoMP } from './mp';
 import { registrarCompra } from './tracking/servidor';
 import type { ResultadoReserva } from './tipos';
-
-const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const generarCodigo = () => 'MCS-' + Array.from({ length: 6 }, () => ALFABETO[crypto.randomInt(ALFABETO.length)]).join('');
 
 const Persona = z.object({
   nombre: z.string().trim().min(3, 'Completá tu nombre y apellido.').max(80),

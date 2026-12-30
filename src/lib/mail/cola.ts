@@ -186,6 +186,8 @@ export async function enviarAhora(ids: string[]): Promise<void> {
 /** Qué mails salen cuando una reserva queda confirmada. Devuelve los que hay que mandar ya. */
 export async function programarConfirmada(q: Query, r: {
   id: string; email: string; kind: string; inicio: Date | null; fin: Date | null; regalo: { paraEmail?: string; envio?: string } | null;
+  /** false cuando la carga Steph: no hace falta avisarle lo que acaba de hacer */
+  avisarSteph?: boolean;
 }): Promise<string[]> {
   const ahora = new Date();
   const ya: string[] = [];
@@ -207,6 +209,6 @@ export async function programarConfirmada(q: Query, r: {
       for (const [plantilla, cuando] of prog) if (cuando > ahora) await encolar(q, { plantilla, para: r.email, reservaId: r.id, enviarEn: cuando });
     }
   }
-  ya.push(await encolar(q, { plantilla: 'steph_reserva', para: 'steph', reservaId: r.id }));
+  if (r.avisarSteph !== false) ya.push(await encolar(q, { plantilla: 'steph_reserva', para: 'steph', reservaId: r.id }));
   return ya;
 }

@@ -91,6 +91,12 @@ create table if not exists reservas (
 );
 -- seguimiento: de dónde vino la reserva (campaña, anuncio) e identificadores del navegador para contar la compra en Meta y Analytics
 alter table reservas add column if not exists tracking jsonb;
+-- por dónde se vendió: 'web' = reservó sola; el resto las carga Steph a mano (pueden no tener email)
+alter table reservas add column if not exists origen text not null default 'web';
+alter table reservas drop constraint if exists reservas_origen_check;
+alter table reservas add constraint reservas_origen_check check (origen in ('web','whatsapp','instagram','persona','otro'));
+alter table reservas drop constraint if exists reservas_metodo_check;
+alter table reservas add constraint reservas_metodo_check check (metodo in ('mp','transferencia','exterior','efectivo','otro'));
 create index if not exists reservas_fecha_idx on reservas (fecha_id, estado);
 create index if not exists reservas_email_idx on reservas (lower(email));
 

@@ -82,6 +82,7 @@ async function Contenido({ searchParams }: PageProps<'/admin/cursos'>) {
                         <td><Insignia tono={f.estado === 'abierta' ? 'good' : f.estado === 'borrador' ? 'warn' : 'neutral'}>{f.estado === 'abierta' ? 'Publicada' : f.estado === 'borrador' ? (f.publicar_en ? 'Programada' : 'Borrador') : 'Cerrada'}</Insignia></td>
                         {puede && <td><div className="tools">
                           <Link className="btn sec sm" href={`/admin/cursos/${c.id}#fecha-${f.id}`}>Editar</Link>
+                          <Link className="btn sec sm" href={`/admin/alumnas/nueva?fecha=${f.id}`}>Sumar alumna</Link>
                           {f.estado !== 'abierta' && <form action={cambiarEstadoFecha}><input type="hidden" name="id" value={f.id} /><input type="hidden" name="estado" value="abierta" /><button className="btn ok sm" type="submit">Publicar</button></form>}
                           {f.estado === 'abierta' && <form action={cambiarEstadoFecha}><input type="hidden" name="id" value={f.id} /><input type="hidden" name="estado" value="cerrada" /><button className="btn bad sm" type="submit">Cerrar</button></form>}
                           <form action={duplicarFecha}><input type="hidden" name="id" value={f.id} /><button className="btn sec sm" type="submit">Duplicar</button></form>

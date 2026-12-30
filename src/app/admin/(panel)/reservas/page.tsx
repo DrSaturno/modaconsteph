@@ -5,6 +5,7 @@ import { adminActual } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { linkWhatsApp } from '@/lib/admin-form';
 import { cuando, etiquetaFecha, peso } from '@/lib/format';
+import { estadoPago, METODOS, ORIGENES } from '@/lib/personas';
 import { origenLegible } from '@/lib/tracking/origen';
 import { Aviso, Insignia, Titulo } from '../../componentes';
 import { avisarEspera, cancelarReserva, guardarNotaReserva, marcarPagado } from '../../actions';
@@ -32,7 +33,9 @@ async function Contenido({ searchParams }: PageProps<'/admin/reservas'>) {
 
   return (
     <>
-      <Titulo titulo="Reservas" sub="Quién reservó, qué curso, cómo pagó y si falta algo." />
+      <Titulo titulo="Reservas" sub="Quién reservó, qué curso, cómo pagó y si falta algo.">
+        {puede && <Link className="btn" href="/admin/alumnas/nueva">+ Sumar alumna a mano</Link>}
+      </Titulo>
       <Aviso ok={sp.aviso === 'sin_lugar' ? 'sin_lugar' : undefined} />
       <nav className="tabs" aria-label="Filtrar reservas">
         {FILTROS.map(([k, t]) => <Link key={k} href={`/admin/reservas?estado=${k}`} aria-current={filtro === k}>{t}</Link>)}
@@ -47,15 +50,15 @@ async function Contenido({ searchParams }: PageProps<'/admin/reservas'>) {
               const msg = `Hola ${String(r.nombre).split(' ')[0]}, te escribo por tu reserva de ${r.corto}`;
               return (
                 <tr key={r.id}>
-                  <td><b>{r.nombre}</b><small>{r.email}</small><small>{r.tel}</small>{r.mail_mal && <small><Insignia tono="bad">No le llegó el mail: escribile</Insignia></small>}{regalo?.para && <small>Regalo para {regalo.para}</small>}{origenLegible(r.tracking) && <small>Llegó desde: {origenLegible(r.tracking)}</small>}</td>
+                  <td><b>{r.nombre}</b><small>{r.email}</small><small>{r.tel}</small>{r.mail_mal && <small><Insignia tono="bad">No le llegó el mail: escribile</Insignia></small>}{regalo?.para && <small>Regalo para {regalo.para}</small>}{r.origen !== 'web' && <small>Cargada a mano · {ORIGENES[r.origen]}</small>}{origenLegible(r.tracking) && <small>Llegó desde: {origenLegible(r.tracking)}</small>}</td>
                   <td>{r.corto}{r.inicio && <small>{etiquetaFecha({ inicio: new Date(r.inicio).toISOString(), otrasClases: r.otras_clases })} · {r.hora}</small>}<small>Código {r.codigo}</small></td>
                   <td>
-                    {r.estado === 'confirmada' && (resto > 0 ? <Insignia tono="warn">Dejó seña</Insignia> : <Insignia tono="good">Pagó el total</Insignia>)}
+                    {r.estado === 'confirmada' && <Insignia tono={estadoPago(r as { monto_total: number; monto_pagado: number })[0]}>{estadoPago(r as { monto_total: number; monto_pagado: number })[1]}</Insignia>}
                     {r.estado === 'pendiente' && <Insignia tono="bad">Falta el pago</Insignia>}
                     {r.estado === 'espera' && <Insignia tono="neutral">Lista de espera</Insignia>}
                     {r.estado === 'cancelada' && <Insignia tono="neutral">Cancelada</Insignia>}
                     {r.estado === 'expirada' && <Insignia tono="neutral">Venció sin pago</Insignia>}
-                    <small>{peso(r.monto_total)} · {r.metodo === 'mp' ? 'Mercado Pago' : r.metodo === 'transferencia' ? 'Transferencia' : 'Exterior'}</small>
+                    <small>{peso(r.monto_total)} · {METODOS[r.metodo]}</small>
                     {r.estado === 'confirmada' && resto > 0 && <small>Resta {peso(resto)}</small>}
                     {r.estado === 'pendiente' && r.vence_en && <small>Se libera {cuando(r.vence_en)}</small>}
                     {r.monto_pagado > 0 && r.estado === 'expirada' && <small>Pagó {peso(r.monto_pagado)} fuera de plazo</small>}
@@ -63,9 +66,9 @@ async function Contenido({ searchParams }: PageProps<'/admin/reservas'>) {
                   <td>{cuando(r.created_at)}</td>
                   {puede && <td><div className="tools">
                     {['pendiente', 'expirada'].includes(r.estado) && <form action={marcarPagado}><input type="hidden" name="id" value={r.id} /><button className="btn ok sm" type="submit">Marcar pago recibido</button></form>}
-                    {r.estado === 'confirmada' && resto > 0 && <form action={marcarPagado}><input type="hidden" name="id" value={r.id} /><button className="btn ok sm" type="submit">Marcar saldo pagado</button></form>}
+                    {r.estado === 'confirmada' && resto > 0 && <form action={marcarPagado}><input type="hidden" name="id" value={r.id} /><button className="btn ok sm" type="submit">{r.monto_pagado > 0 ? 'Marcar saldo pagado' : 'Marcar pago recibido'}</button></form>}
                     {r.estado === 'espera' && <form action={avisarEspera}><input type="hidden" name="id" value={r.id} /><button className="btn sec sm" type="submit">Avisar que hay lugar</button></form>}
-                    <a className="btn sec sm" href={linkWhatsApp(r.tel, msg)} target="_blank" rel="noopener">WhatsApp</a>
+                    {r.tel && <a className="btn sec sm" href={linkWhatsApp(r.tel, msg)} target="_blank" rel="noopener">WhatsApp</a>}
                     {['pendiente', 'confirmada', 'espera'].includes(r.estado) && (
                       <details><summary className="btn bad sm" style={{ listStyle: 'none' }}>Cancelar</summary>
                         <form action={cancelarReserva} style={{ marginTop: 6 }}><input type="hidden" name="id" value={r.id} />

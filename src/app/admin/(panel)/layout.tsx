@@ -22,6 +22,8 @@ async function Marco({ children }: { children: ReactNode }) {
     { href: '/admin/cursos', texto: 'Cursos y fechas' },
     ...(a.rol === 'admin' ? [{ href: '/admin/cursos/nuevo', texto: 'Cargar un curso' }] : []),
     { href: '/admin/reservas', texto: 'Reservas', n: c.pendientes },
+    { href: '/admin/alumnas', texto: 'Alumnas' },
+    { href: '/admin/historial', texto: 'Historial de cursos' },
     { href: '/admin/consultas', texto: 'Consultas', n: c.nuevas },
     ...(a.rol === 'admin' ? [{ href: '/admin/mails', texto: 'Mails automáticos' }, { href: '/admin/ajustes', texto: 'Ajustes' }] : []),
     { href: '/admin/cuenta', texto: 'Mi cuenta' },
