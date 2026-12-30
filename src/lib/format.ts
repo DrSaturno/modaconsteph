@@ -57,13 +57,13 @@ export function precioEfectivo(
   fecha: Precios | null,
   ahora: Date,
 ): { precio: number | null; lista: number | null } {
+  // el precio de lista solo se muestra tachado si es más caro que el que se cobra
+  const conTachado = (precio: number | null, lista: number | null) => ({ precio, lista: lista != null && precio != null && lista > precio ? lista : null });
   if (fecha && fecha.precio != null) {
     const vigente = !fecha.precio_hasta || new Date(fecha.precio_hasta) > ahora;
-    return vigente
-      ? { precio: fecha.precio, lista: fecha.precio_lista }
-      : { precio: fecha.precio_lista ?? fecha.precio, lista: null };
+    return vigente ? conTachado(fecha.precio, fecha.precio_lista) : conTachado(fecha.precio_lista ?? fecha.precio, null);
   }
-  return { precio: curso.precio, lista: curso.precio_lista };
+  return conTachado(curso.precio, curso.precio_lista);
 }
 
 /** Seña en pesos redondeada a $ 500, o null si el curso no pide seña (o la seña no es menor al precio). */

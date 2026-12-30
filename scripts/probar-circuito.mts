@@ -117,6 +117,14 @@ await R.confirmarPago(gr.ok ? gr.codigo! : '', { monto: g.precio });
 const reg = correos.find((m) => m.para === 'l@prueba.test');
 ok('saluda a quien la recibe', !!reg && /^Hola Lucía/.test(reg.texto) && /Mariana/.test(reg.texto), reg);
 
+console.log('\nPrecios');
+const { precioEfectivo } = await import('../src/lib/format');
+const base = { precio: 200000, precio_lista: 200000 };
+const px = (precio: number, lista: number | null, hasta: string | null) => precioEfectivo(base, { precio, precio_lista: lista, precio_hasta: hasta }, new Date());
+ok('promo vigente: cobra la promo y tacha la lista', px(200000, 225000, enDias(5)).precio === 200000 && px(200000, 225000, enDias(5)).lista === 225000);
+ok('promo vencida: cobra la lista, sin tachado', px(200000, 225000, enDias(-5)).precio === 225000 && px(200000, 225000, enDias(-5)).lista === null);
+ok('lista igual al precio: no tacha nada', px(200000, 200000, enDias(5)).lista === null && precioEfectivo(base, null, new Date()).lista === null);
+
 console.log('\nHorarios');
 for (const [t, h] of [['15 a 17 horas', '15:00'], ['11:00 a 13:30', '11:00'], ['19 h', '19:00'], ['19:00 a 20:30 h (Argentina)', '19:00'], ['a confirmar', null]] as const) ok(`"${t}" empieza ${h ?? '(sin hora)'}`, horaDeInicio(t) === h, horaDeInicio(t));
 

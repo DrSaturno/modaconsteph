@@ -16,7 +16,7 @@ function mapCurso(r: Row, fechas: Fecha[]): Curso {
     lugar: r.lugar, duracion: r.duracion, resumen: r.resumen, descripcion: r.descripcion, paraQuien: r.para_quien,
     incluye: r.incluye ?? [], programa: r.programa ?? [], queTraer: r.que_traer,
     caratula: normalizarCaratula(r.caratula, r.tipo, r.orden), orden: r.orden,
-    precio: r.precio, precioLista: r.precio_lista,
+    precio: r.precio, precioLista: precioEfectivo({ precio: r.precio, precio_lista: r.precio_lista }, null, new Date()).lista,
     senaModo: r.sena_modo, senaValor: r.sena_valor, medios: r.medios, fechas,
   };
 }

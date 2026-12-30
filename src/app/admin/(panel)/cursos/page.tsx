@@ -4,7 +4,7 @@ import { connection } from 'next/server';
 import { adminActual } from '@/lib/auth';
 import { propsCaratula } from '@/lib/caratula';
 import { query } from '@/lib/db';
-import { etiquetaFecha, peso, TIPO_ROTULO } from '@/lib/format';
+import { etiquetaFecha, partes, peso, precioEfectivo, TIPO_ROTULO } from '@/lib/format';
 import { Caratula } from '@/components/Caratula';
 import { CopiarLink } from '@/components/CopiarLink';
 import { siteUrl } from '@/lib/ajustes';
@@ -12,6 +12,24 @@ import { Aviso, Insignia, Titulo } from '../../componentes';
 import { activarCurso, cambiarEstadoFecha, duplicarFecha } from '../../actions';
 
 export const metadata = { title: 'Cursos y fechas' };
+
+type Precios = Parameters<typeof precioEfectivo>;
+
+/** El precio que la web cobra hoy por esta fecha, avisando si no es el del curso. */
+function PrecioFecha({ curso, fecha }: { curso: Precios[0]; fecha: NonNullable<Precios[1]> }) {
+  const ahora = new Date();
+  const { precio } = precioEfectivo(curso, fecha, ahora);
+  if (precio == null) return '–';
+  const vencida = fecha.precio != null && fecha.precio_hasta && new Date(fecha.precio_hasta) <= ahora && precio !== fecha.precio;
+  const fin = vencida ? partes(new Date(fecha.precio_hasta!).toISOString()) : null;
+  return (
+    <>
+      {peso(precio)}
+      {fin && <small>La promo de {peso(fecha.precio!)} venció el {fin.num} de {fin.mesLargo}</small>}
+      {curso.precio != null && precio !== curso.precio && <small>Precio propio de esta fecha: se cambia editando la fecha</small>}
+    </>
+  );
+}
 
 export default function Cursos(props: PageProps<'/admin/cursos'>) {
   return <Suspense fallback={<p className="empty">Cargando…</p>}><Contenido {...props} /></Suspense>;
@@ -60,7 +78,7 @@ async function Contenido({ searchParams }: PageProps<'/admin/cursos'>) {
                       <tr key={f.id}>
                         <td><b>{etiquetaFecha({ inicio: new Date(f.inicio).toISOString(), otrasClases: f.otras_clases })}</b><small>{f.hora}</small></td>
                         <td>{c.kind === 'slot' ? (f.libres ? 'Libre' : 'Reservado') : `${f.libres} libres de ${f.cupo}`}</td>
-                        <td>{f.precio != null ? peso(f.precio) : c.precio ? peso(c.precio) : '–'}</td>
+                        <td><PrecioFecha curso={c as Precios[0]} fecha={f as NonNullable<Precios[1]>} /></td>
                         <td><Insignia tono={f.estado === 'abierta' ? 'good' : f.estado === 'borrador' ? 'warn' : 'neutral'}>{f.estado === 'abierta' ? 'Publicada' : f.estado === 'borrador' ? (f.publicar_en ? 'Programada' : 'Borrador') : 'Cerrada'}</Insignia></td>
                         {puede && <td><div className="tools">
                           <Link className="btn sec sm" href={`/admin/cursos/${c.id}#fecha-${f.id}`}>Editar</Link>
