@@ -33,7 +33,7 @@
   --web-filtro:#D07AA3; --web-filtro-letra:#FAF6F7; --web-luces:#FFFFFF; --web-linea:#D6B7C6;
 
   /* menú lateral del panel: colores que pidió Steph (2026-12-30) */
-  --panel-lateral:#C67FA1; --panel-activo:#D6B7C6;
+  --panel-lateral:#C67FA1; --panel-activo:#D6B7C6; --panel-letra:#FFFFFF;
 
   /* los nombres que usa el resto del código */
   --fondo:var(--crema); --letra:var(--grafito); --titulo:var(--rosa); --acento:var(--malva);
