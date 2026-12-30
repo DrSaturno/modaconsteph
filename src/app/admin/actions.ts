@@ -9,6 +9,7 @@ import { query, tx } from '@/lib/db';
 import { entero, instanteAR, horaDeInicio, lineas, slugify, texto } from '@/lib/admin-form';
 import { normalizarCaratula } from '@/lib/caratula';
 import { encolar, enviarAhora, enviarMail, reintentarFallidos } from '@/lib/mail/cola';
+import { usarPrecioDelCurso } from '@/lib/precios';
 import { confirmarPago } from '@/lib/reservas';
 import { etiquetaFecha } from '@/lib/format';
 import { siteUrl } from '@/lib/ajustes';
@@ -205,12 +206,16 @@ export async function guardarCurso(_: Estado, f: FormData): Promise<Estado> {
   const cols = [c.nombre, c.tipo, c.kind, c.lugar, c.duracion, c.resumen, c.descripcion, c.para_quien, c.incluye, c.programa, c.que_traer,
     c.caratula, c.precio, c.precio_lista, c.sena_modo, c.sena_valor, c.medios];
   let cursoId = id;
+  let fechasActualizadas = 0;
   if (id) {
+    const antes = (await query<{ precio: number | null; precio_lista: number | null }>(`select precio, precio_lista from cursos where id = $1`, [id]))[0];
     await query(
       `update cursos set nombre=$2, tipo=$3, kind=$4, lugar=$5, duracion=$6, resumen=$7, descripcion=$8, para_quien=$9, incluye=$10::text[], programa=$11::text[],
          que_traer=$12, caratula=$13::text::jsonb, precio=$14, precio_lista=$15, sena_modo=$16, sena_valor=$17, medios=$18,
          corto = case when corto = nombre then $2 else corto end, updated_at=now() where id=$1`,
       [id, ...cols]);
+    const cambioPrecio = !!antes && (antes.precio !== c.precio || antes.precio_lista !== c.precio_lista);
+    if (cambioPrecio && texto(f, 'precio_fechas')) fechasActualizadas = await usarPrecioDelCurso(id);
   } else {
     const base = slugify(c.nombre);
     const existe = await query(`select slug from cursos where slug = $1 or slug like $2`, [base, `${base}-%`]);
@@ -235,7 +240,7 @@ export async function guardarCurso(_: Estado, f: FormData): Promise<Estado> {
     if (fe.estado === 'abierta' && texto(f, 'avisar_espera')) await avisarListaEspera(cursoId, fe.inicio, fe.otras);
   }
   updateTag('catalogo');
-  redirect(id ? `/admin/cursos/${id}?ok=1` : '/admin/cursos?ok=creado');
+  redirect(id ? `/admin/cursos/${id}?ok=${fechasActualizadas ? 'precio' : '1'}` : '/admin/cursos?ok=creado');
 }
 
 export async function guardarFecha(_: Estado, f: FormData): Promise<Estado> {

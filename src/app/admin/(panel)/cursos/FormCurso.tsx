@@ -136,6 +136,9 @@ export function FormCurso({ curso }: { curso?: CursoEdit }) {
                 <div className="f"><label htmlFor="precio">Precio actual ($)</label><input id="precio" name="precio" type="number" min={0} defaultValue={curso?.precio ?? ''} required /></div>
                 {conFecha && <div className="f"><label htmlFor="precio_hasta">Precio vigente hasta</label><input id="precio_hasta" name="precio_hasta" type="date" /></div>}
               </div>
+              {curso?.id && (kind === 'fecha' || kind === 'slot') && (
+                <label className="chk" style={{ marginBottom: 14 }}><input type="checkbox" name="precio_fechas" value="1" defaultChecked /><span>Si cambio el precio, usarlo también en las fechas ya cargadas. Las reservas ya hechas mantienen su precio.</span></label>
+              )}
               <div className="row3">
                 <div className="f"><label htmlFor="sena_modo">Seña</label>
                   <select id="sena_modo" name="sena_modo" defaultValue={curso?.sena_modo ?? 'ninguna'}>

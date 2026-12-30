@@ -27,4 +27,6 @@ Fuente: `paleta-de-colores.jpg` (la envió la clienta el 2026-11-09). **Todo lo 
 
 - **Actualización 2026-11-18 (segunda pintada de Steph):** bloques (Pasos, Reseñas, boletín y pie) en crema , igual que la página; marco del espejo rosa claro ; luces del espejo y lugares libres en blanco (con un filo  para que se vean); números, frase y signos + en rosa ; títulos sobre bloques en rosa y textos sobre bloques en borgoña; boleto de la gift card en borgoña  con letra rosa claro; figura del dibujo de Asesoría en borgoña.
 
+**Panel (2026-12-30):** menú lateral `#C67FA1` y sección elegida `#D6B7C6`, a pedido de Steph, con letra grafito.
+
 **Dónde vive en el código:** `src/app/paleta.css` (variables de la web y el panel), `src/lib/caratula.ts` (carátulas e imagen para compartir) y `src/lib/mail/plantillas.ts` (mails). Si cambia la paleta, se cambia en esos tres lugares.

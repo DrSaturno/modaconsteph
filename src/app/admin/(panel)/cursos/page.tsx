@@ -26,7 +26,7 @@ function PrecioFecha({ curso, fecha }: { curso: Precios[0]; fecha: NonNullable<P
     <>
       {peso(precio)}
       {fin && <small>La promo de {peso(fecha.precio!)} venció el {fin.num} de {fin.mesLargo}</small>}
-      {curso.precio != null && precio !== curso.precio && <small>Precio propio de esta fecha: se cambia editando la fecha</small>}
+      {curso.precio != null && precio !== curso.precio && <small>Distinto al precio del curso. Si cambiás el del curso, se actualiza.</small>}
     </>
   );
 }

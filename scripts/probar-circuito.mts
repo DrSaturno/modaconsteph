@@ -125,6 +125,14 @@ ok('promo vigente: cobra la promo y tacha la lista', px(200000, 225000, enDias(5
 ok('promo vencida: cobra la lista, sin tachado', px(200000, 225000, enDias(-5)).precio === 225000 && px(200000, 225000, enDias(-5)).lista === null);
 ok('lista igual al precio: no tacha nada', px(200000, 200000, enDias(5)).lista === null && precioEfectivo(base, null, new Date()).lista === null);
 
+const { usarPrecioDelCurso } = await import('../src/lib/precios');
+const fp = await nuevaFecha(4, 20);
+await query(`update fechas set precio = 111000, precio_lista = 222000, precio_hasta = now() + interval '3 days' where id = $1`, [fp]);
+const vieja = codigoDe(await reservar(fp, 'transferencia'));
+ok('al cambiar el precio del curso, sus fechas lo toman', (await usarPrecioDelCurso(curso.id)) >= 1 && (await una(`select precio, precio_lista, precio_hasta from fechas where id = $1`, [fp])).precio === null);
+ok('la reserva ya hecha mantiene su precio', (await estado(vieja)).monto_total === 111000);
+ok('la reserva nueva usa el del curso', (await estado(codigoDe(await reservar(fp, 'transferencia')))).monto_total === curso.precio);
+
 console.log('\nHorarios');
 for (const [t, h] of [['15 a 17 horas', '15:00'], ['11:00 a 13:30', '11:00'], ['19 h', '19:00'], ['19:00 a 20:30 h (Argentina)', '19:00'], ['a confirmar', null]] as const) ok(`"${t}" empieza ${h ?? '(sin hora)'}`, horaDeInicio(t) === h, horaDeInicio(t));
 
