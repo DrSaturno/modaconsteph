@@ -10,11 +10,11 @@ export function anchoPalabra(t: string): number {
   return a;
 }
 
-/** Tamaño de la palabra en compu y en celular, en % del ancho de la pantalla. */
+/** Tamaño de la palabra en compu y en celular, en % del ancho de la pantalla: entra en la columna del texto, con lugar para moverse. */
 export function cuerpoPalabra(t: string): { compu: number; celu: number } {
   const a = anchoPalabra(t);
   const r = (n: number) => Math.round(n * 10) / 10;
-  return { compu: r(Math.min(21.5, 69 / a)), celu: r(Math.min(35, 91 / a)) };
+  return { compu: r(Math.min(10.5, 36 / a)), celu: r(Math.min(24, 82 / a)) };
 }
 
 const MESES_Y_ESTACIONES = /(verano|otoño|invierno|primavera|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/i;

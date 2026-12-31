@@ -104,7 +104,7 @@ export function BurbujaWhatsApp({ aj }: { aj: AjustesPublicos }) {
 }
 
 /*
- * La portada es una revista: cada sección es un "pliego" con una palabra gigante que cruza de la foto al fondo liso.
+ * La portada es una revista: cada sección es un "pliego", foto de un lado y texto del otro, con una palabra grande de título.
  * Los precios no van acá: se ven solo en la página de cada curso y al momento de pagar.
  */
 
@@ -209,7 +209,7 @@ export function Sobre() {
   return (
     <Pliego
       id="steph" lado="izq" clase="so" palabra="Steph"
-      foto={<Image src="/img/steph.jpg" alt="Steph sosteniendo un abanico de colores frente a su perchero" fill sizes="(max-width: 900px) 100vw, 50vw" style={{ objectFit: 'cover', objectPosition: '42% 20%' }} />}
+      foto={<Image src="/img/steph-retrato.jpg" alt="Steph sonriendo, con camisa a cuadros borgoña y chaleco negro" fill sizes="(max-width: 900px) 100vw, 50vw" style={{ objectFit: 'cover', objectPosition: '50% 12%' }} />}
     >
       <h2>Productora de moda, maquilladora profesional y docente.</h2>
       <p>Durante más de 10 años trabajé en empresas multinacionales, en áreas de experiencia del cliente, comunicación y liderazgo de equipos. Hoy desarrollo mi propio espacio de imagen personal, maquillaje y formación para mujeres, donde creo y dicto propuestas sobre moda, color e imagen, enfocadas en potenciar la identidad y el estilo propio.</p>
@@ -228,6 +228,36 @@ export function Resenas({ aj }: { aj: AjustesPublicos }) {
   );
 }
 
+/** La gift card dibujada: tarjeta con el logo, cinta y moño. */
+function TarjetaRegalo() {
+  return (
+    <div className="gc">
+      <div className="gc-c">
+        <Image src="/img/logo-rosa.png" alt="" width={160} height={114} />
+        <b>Gift card</b>
+        <p>Una sesión de maquillaje, color e imagen con Steph.</p>
+        <dl aria-hidden="true"><span>Para</span><span>De</span></dl>
+      </div>
+      <svg viewBox="0 0 360 630" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
+        <path d="M150 0h64v630h-64z" fill="var(--borgona)" />
+        <path d="M160 0h5v630h-5zM199 0h5v630h-5z" fill="var(--malva)" />
+        {/* puntas */}
+        <path d="M172 306 92 470l44-12 26 40 38-176z" fill="var(--borgona)" />
+        <path d="m192 306 80 164-44-12-26 40-38-176z" fill="var(--borgona)" />
+        <path d="M172 312 92 470l44-12 26 40 24-112z" fill="var(--malva)" opacity=".35" />
+        {/* lazos */}
+        <path d="M182 300C140 214 62 178 30 206c-34 30-22 150 12 172 34 20 104-22 140-78z" fill="var(--malva)" />
+        <path d="M182 300c42-86 120-122 152-94 34 30 22 150-12 172-34 20-104-22-140-78z" fill="var(--malva)" />
+        <path d="M182 300C146 262 92 240 70 254c-20 14-16 70 4 80 24 10 74-8 108-34z" fill="var(--borgona)" />
+        <path d="M182 300c36-38 90-60 112-46 20 14 16 70-4 80-24 10-74-8-108-34z" fill="var(--borgona)" />
+        {/* nudo */}
+        <rect x="150" y="264" width="64" height="74" rx="20" fill="var(--malva)" />
+        <path d="M168 276c-6 16-6 34 0 50M196 276c6 16 6 34 0 50" fill="none" stroke="var(--borgona)" strokeWidth="4" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
+
 export function Regalo({ catalogo }: { catalogo: Curso[] }) {
   const g = catalogo.find((c) => c.kind === 'regalo');
   if (!g) return null;
@@ -235,7 +265,7 @@ export function Regalo({ catalogo }: { catalogo: Curso[] }) {
     <Pliego
       id="regalo" lado="der" clase="gi" palabra="Regalá"
       foto={<Image src="/img/revista/telas.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 45vw" style={{ objectFit: 'cover' }} />}
-      encima={<div className="gi-t"><b>Gift card</b><p>Una sesión de maquillaje, color e imagen con Steph.</p></div>}
+      encima={<TarjetaRegalo />}
     >
       <h2>Una experiencia para aprender, disfrutar y recordar.</h2>
       <p>Ideal para cumpleaños, aniversarios o simplemente para sorprender a alguien con un momento único.</p>

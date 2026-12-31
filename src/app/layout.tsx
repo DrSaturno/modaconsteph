@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   },
   description:
     'Talleres y cursos de automaquillaje y colorimetría en grupos de hasta 4 alumnas, en el estudio de Belgrano o en vivo por Zoom. Mirá las fechas y reservá tu lugar online.',
-  openGraph: { siteName: 'Moda con Steph', locale: 'es_AR', type: 'website', images: ['/img/steph.jpg'] },
+  openGraph: { siteName: 'Moda con Steph', locale: 'es_AR', type: 'website', images: ['/img/steph-compartir.jpg'] },
   ...(META_VERIFICACION_DOMINIO ? { other: { 'facebook-domain-verification': META_VERIFICACION_DOMINIO } } : {}),
 };
 
