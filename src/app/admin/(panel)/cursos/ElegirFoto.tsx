@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useState, useTransition, type ChangeEvent } from 'react';
-import { ENCUADRES, FOTOS, esFotoSubida, urlFoto, type Encuadre } from '@/lib/caratula';
+import { FOTOS, esFotoSubida, urlFoto } from '@/lib/caratula';
 import type { FotoSubida } from '@/lib/fotos';
 import { borrarFoto, subirFoto } from '../../actions';
 
@@ -31,8 +31,8 @@ async function achicar(archivo: File): Promise<Blob | null> {
 }
 
 /** La imagen del curso: una foto de la galería, una propia o la ilustración. */
-export function ElegirFoto({ foto, encuadre, subidas, onFoto, onEncuadre, dibujo }: {
-  foto: string; encuadre: Encuadre; subidas: FotoSubida[]; onFoto: (f: string) => void; onEncuadre: (e: Encuadre) => void; dibujo: React.ReactNode;
+export function ElegirFoto({ foto, subidas, onFoto, dibujo }: {
+  foto: string; subidas: FotoSubida[]; onFoto: (f: string) => void; dibujo: React.ReactNode;
 }) {
   const [propias, setPropias] = useState(subidas);
   const [aviso, setAviso] = useState<{ mal?: boolean; texto: string } | null>(null);
@@ -78,7 +78,7 @@ export function ElegirFoto({ foto, encuadre, subidas, onFoto, onEncuadre, dibujo
 
   return (
     <div className="f">
-      <span id="lbl-foto" className="lbl">Imagen</span>
+      <span id="lbl-foto" className="lbl">Foto</span>
       <div className="opts" role="radiogroup" aria-labelledby="lbl-foto">
         {propias.map((p) => opcion(p.id, p.nombre))}
         {FOTOS.map((p) => opcion(p.id, p.nombre))}
@@ -92,14 +92,6 @@ export function ElegirFoto({ foto, encuadre, subidas, onFoto, onEncuadre, dibujo
         {esFotoSubida(foto) && <button type="button" className="btn sec sm" onClick={borrar} disabled={trabajando}>Borrar esta foto</button>}
       </div>
       {aviso && <p className={`msg ${aviso.mal ? 'err' : 'ok'}`} role={aviso.mal ? 'alert' : 'status'}>{aviso.texto}</p>}
-      {foto && (
-        <div className="f" style={{ marginTop: 14 }}>
-          <label htmlFor="caratula_encuadre">Si hay que recortarla, mostrar</label>
-          <select id="caratula_encuadre" name="caratula_encuadre" value={encuadre} onChange={(e) => onEncuadre(e.target.value as Encuadre)}>
-            {ENCUADRES.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-          </select>
-        </div>
-      )}
       <small>Si subís fotos con alumnas, pediles permiso antes. Conviene que la foto sea luminosa y se vea de cerca.</small>
     </div>
   );

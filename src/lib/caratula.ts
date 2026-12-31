@@ -141,17 +141,22 @@ export const PALETAS = {
 export type Paleta = keyof typeof PALETAS;
 export const PALETAS_ORDEN = Object.keys(PALETAS) as Paleta[];
 
-/** Fotos listas para usar: archivos de public/img/revista/<id>.jpg (llevadas a los colores de la marca). */
+/** Fotos listas para usar: archivos de public/img/revista/<id>.jpg (llevadas a los colores de la marca). `prop` = ancho / alto. */
 export const FOTOS = [
-  { id: 'labiales', nombre: 'Labiales y pruebas' },
-  { id: 'prendas', nombre: 'Blusa y aros' },
-  { id: 'blusa', nombre: 'Look frambuesa' },
-  { id: 'abanico', nombre: 'Abanico de telas' },
-  { id: 'telas', nombre: 'Detalle de telas' },
-  { id: 'pinceles', nombre: 'Pinceles y sombras' },
-  { id: 'espejo', nombre: 'Espejo del estudio' },
-  { id: 'prendas-calidas', nombre: 'Look cálido' },
-  { id: 'mano', nombre: 'Mano sobre rosa' },
+  { id: 'labiales-cerca', nombre: 'Labiales de cerca', prop: 900 / 1776 },
+  { id: 'espejito', nombre: 'Pincel y espejito', prop: 906 / 1776 },
+  { id: 'paleta-enero', nombre: 'Paleta de sombras', prop: 906 / 1776 },
+  { id: 'brochas-enero', nombre: 'Brochas y bases', prop: 906 / 1776 },
+  { id: 'pinceles-cerca', nombre: 'Pinceles de cerca', prop: 903 / 1776 },
+  { id: 'labiales', nombre: 'Labiales y pruebas', prop: 873 / 785 },
+  { id: 'prendas', nombre: 'Blusa y aros', prop: 1100 / 1375 },
+  { id: 'blusa', nombre: 'Look frambuesa', prop: 800 / 720 },
+  { id: 'abanico', nombre: 'Abanico de telas', prop: 1400 / 933 },
+  { id: 'telas', nombre: 'Detalle de telas', prop: 916 / 1024 },
+  { id: 'pinceles', nombre: 'Pinceles y sombras', prop: 1200 / 1080 },
+  { id: 'espejo', nombre: 'Espejo del estudio', prop: 800 / 720 },
+  { id: 'prendas-calidas', nombre: 'Look cálido', prop: 1024 / 921 },
+  { id: 'mano', nombre: 'Mano sobre rosa', prop: 800 / 720 },
 ] as const;
 
 /** Qué parte de la foto se ve cuando hay que recortarla. */
@@ -169,7 +174,7 @@ export const urlFoto = (foto: string) => (esFotoSubida(foto) ? `/fotos/${foto}` 
 export const posicionFoto = (e: Encuadre) => ENCUADRES.find((x) => x.id === e)?.pos ?? '50% 50%';
 
 /** Lo que se guarda de cada curso. Título y detalle vacíos = se arman solos. Foto vacía = se ve la ilustración. */
-export type CaratulaCfg = { motivo: Motivo; paleta: Paleta; titulo: string; detalle: string; foto: string; encuadre: Encuadre };
+export type CaratulaCfg = { motivo: Motivo; paleta: Paleta; titulo: string; detalle: string; foto: string; encuadre: Encuadre; /** Con foto, el curso se muestra como afiche: lo que se eligió para él, que se lee en afiche.ts. */ afiche?: unknown };
 
 export type CaratulaProps = {
   motivo: Motivo;
@@ -197,6 +202,7 @@ export function normalizarCaratula(raw: unknown, tipo: string, orden = 0): Carat
     detalle: typeof r.detalle === 'string' ? r.detalle.slice(0, 48) : '',
     foto: typeof r.foto === 'string' && (FOTOS.some((f) => f.id === r.foto) || esFotoSubida(r.foto)) ? r.foto : '',
     encuadre: ENCUADRES.find((e) => e.id === r.encuadre)?.id ?? 'centro',
+    ...(r.afiche ? { afiche: r.afiche } : {}),
   };
 }
 
@@ -241,9 +247,9 @@ export function propsCaratula(c: CursoMin, cupo: number | null = cupoDe(c)): Car
 }
 
 /** Huella corta de lo que se dibuja: cambia cuando cambia la carátula (sirve para la dirección de la imagen que se comparte). */
-export function huellaCaratula(c: CaratulaProps): string {
+export function huellaCaratula(c: CaratulaProps, afiche: unknown = null): string {
   let h = 2166136261;
-  for (const ch of JSON.stringify([c.motivo, c.paleta, c.titulo, c.detalle, c.luces, ...(c.foto ? [c.foto, c.encuadre] : [])])) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  for (const ch of JSON.stringify([c.motivo, c.paleta, c.titulo, c.detalle, c.luces, ...(c.foto ? [c.foto, c.encuadre] : []), ...(afiche ? [afiche] : [])])) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return (h >>> 0).toString(36);
 }
 

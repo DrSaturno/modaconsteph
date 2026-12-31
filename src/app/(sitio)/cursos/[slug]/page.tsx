@@ -4,8 +4,10 @@ import { CopiarLink } from '@/components/CopiarLink';
 import { siteUrl } from '@/lib/ajustes';
 import { notFound } from 'next/navigation';
 import { getAjustesPublicos, getCurso, getSlugs } from '@/lib/catalogo';
+import { propsAfiche } from '@/lib/afiche';
 import { huellaCaratula, propsCaratula } from '@/lib/caratula';
 import { cuposTexto, etiquetaFecha, peso } from '@/lib/format';
+import { Afiche } from '@/components/Afiche';
 import { Caratula } from '@/components/Caratula';
 import { nombreProlijo, palabraCurso } from '@/lib/palabra';
 import { Boletin } from '@/components/sitio/Boletin';
@@ -13,6 +15,7 @@ import { Movimiento } from '@/components/sitio/Movimiento';
 import { Pliego } from '@/components/sitio/Pliego';
 import { VerCurso } from '@/components/sitio/Rastreo';
 import { Lugares, ReservarBtn } from '@/components/sitio/Reservas';
+import { BarraCurso } from '@/components/sitio/secciones';
 
 // Los cursos conocidos salen prearmados (generateStaticParams); uno que no existe tiene que dar 404 de verdad,
 // así que acá se prefiere una respuesta correcta antes que una navegación "instantánea" con la página vacía.
@@ -27,7 +30,7 @@ export async function generateMetadata({ params }: PageProps<'/cursos/[slug]'>):
   const c = await getCurso(slug);
   if (!c) return {};
   // la imagen que se ve al compartir el link es la carátula del curso (ver ./compartir)
-  const imagen = { url: `/cursos/${slug}/compartir?v=${huellaCaratula(propsCaratula(c))}`, width: 1200, height: 630, alt: c.nombre };
+  const imagen = { url: `/cursos/${slug}/compartir?v=${huellaCaratula(propsCaratula(c), c.caratula.foto ? propsAfiche(c) : null)}`, width: 1200, height: 630, alt: c.nombre };
   return {
     title: c.nombre, description: c.resumen,
     openGraph: { title: c.nombre, description: c.resumen, images: [imagen] },
@@ -50,8 +53,8 @@ export default async function FichaCurso({ params }: PageProps<'/cursos/[slug]'>
     <main>
       <VerCurso slug={c.slug} nombre={c.nombre} tipo={c.tipo} precio={c.fechas[0]?.precio ?? c.precio} />
       <Pliego
-        lado="izq" clase="fi" palabra={palabraCurso(c)}
-        foto={<Caratula {...cara} sizes="(max-width: 900px) 100vw, 55vw" prioridad />}
+        lado="izq" clase="fi" palabra={c.caratula.foto && c.kind !== 'regalo' ? propsAfiche(c).palabra : palabraCurso(c)}
+        foto={c.caratula.foto && c.kind !== 'regalo' ? <Afiche {...propsAfiche(c)} sizes="(max-width: 900px) 420px, 50vw" prioridad /> : <Caratula {...cara} sizes="(max-width: 900px) 100vw, 55vw" prioridad />}
       >
         <p className="crumb"><Link href="/#cursos">Todos los cursos</Link> · {rotulo}</p>
         <h1>{nombreProlijo(c.nombre)}</h1>
@@ -100,6 +103,7 @@ export default async function FichaCurso({ params }: PageProps<'/cursos/[slug]'>
           </aside>
         </div>
       </section>
+      <BarraCurso curso={c} />
       <Movimiento />
     </main>
   );

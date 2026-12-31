@@ -2,9 +2,11 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { adminActual } from '@/lib/auth';
+import { propsAfiche } from '@/lib/afiche';
 import { propsCaratula } from '@/lib/caratula';
 import { query } from '@/lib/db';
 import { etiquetaFecha, partes, peso, precioEfectivo, TIPO_ROTULO } from '@/lib/format';
+import { Afiche } from '@/components/Afiche';
 import { Caratula } from '@/components/Caratula';
 import { CopiarLink } from '@/components/CopiarLink';
 import { siteUrl } from '@/lib/ajustes';
@@ -55,7 +57,7 @@ async function Contenido({ searchParams }: PageProps<'/admin/cursos'>) {
             <section className="card" key={c.id} aria-label={c.nombre} style={c.activo ? undefined : { opacity: 0.7 }}>
               <div className="curso-h">
                 <div className="curso-id">
-                  <div className="curso-th"><Caratula {...propsCaratula({ nombre: c.nombre, corto: c.corto, tipo: c.tipo, kind: c.kind, duracion: c.duracion, caratula: c.caratula, orden: c.orden, fechas: fs.map((f) => ({ cupo: f.cupo })) })} className="cv-chica" sizes="132px" /></div>
+                  <div className="curso-th">{c.caratula?.foto && c.kind !== 'regalo' ? <Afiche {...propsAfiche({ nombre: c.nombre, tipo: c.tipo, kind: c.kind, duracion: c.duracion, orden: c.orden, caratula: c.caratula })} mini sizes="140px" /> : <Caratula {...propsCaratula({ nombre: c.nombre, corto: c.corto, tipo: c.tipo, kind: c.kind, duracion: c.duracion, caratula: c.caratula, orden: c.orden, fechas: fs.map((f) => ({ cupo: f.cupo })) })} className="cv-chica" sizes="132px" />}</div>
                   <div>
                     <h2 style={{ margin: 0 }}><Link href={`/admin/cursos/${c.id}`}>{c.nombre}</Link></h2>
                     <small style={{ color: 'var(--muted)' }}>{c.precio ? `${peso(c.precio)} · ` : ''}{c.duracion}</small>

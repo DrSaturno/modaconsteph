@@ -1,10 +1,12 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { propsAfiche } from '@/lib/afiche';
 import { propsCaratula } from '@/lib/caratula';
 import { cuposTexto, etiquetaFecha, partes, ymdAR } from '@/lib/format';
 import { nombreProlijo } from '@/lib/palabra';
 import { POLITICA, PREGUNTAS, RESENAS } from '@/lib/contenido';
 import type { AjustesPublicos, Curso, Fecha } from '@/lib/tipos';
+import { Afiche } from '../Afiche';
 import { Caratula } from '../Caratula';
 import { Boletin } from './Boletin';
 import { FotosCursos } from './FotosCursos';
@@ -80,6 +82,20 @@ function IconoWhatsApp() {
 
 /** El mensaje ya escrito le avisa a Steph desde dónde llegó la persona y de qué quiere hablar. */
 const enlaceWhatsApp = (numero: string) => `https://wa.me/${numero}?text=${encodeURIComponent('Hola Steph, vi tu web y quería hacerte una consulta.')}`;
+
+/** En la página de un curso, el botón fijo del celular reserva ese curso y no el próximo de la agenda. Tapa a la barra general (ver .sticky-curso). */
+export function BarraCurso({ curso: c }: { curso: Curso }) {
+  const f = c.fechas.find((x) => x.libres > 0) ?? c.fechas[0];
+  const p = f && partes(f.inicio);
+  const conAgenda = c.kind === 'fecha' || c.kind === 'slot';
+  return (
+    <div className="sticky sticky-curso">
+      {!conAgenda ? <ReservarBtn slug={c.slug}>{c.kind === 'consulta' ? 'Pedir entrevista' : 'Regalar una experiencia'}</ReservarBtn>
+        : f ? <ReservarBtn slug={c.slug} fechaId={f.id}>{f.libres > 0 ? `Reservar · ${p!.diaCorto} ${p!.num} ${p!.mesCorto}` : 'Lista de espera'}</ReservarBtn>
+          : <a className="btn" href="#reservar">Avisarme cuando haya fecha</a>}
+    </div>
+  );
+}
 
 export function BarraCelular({ catalogo }: { catalogo: Curso[] }) {
   const prox = fechasGrupales(catalogo)[0];
@@ -183,13 +199,17 @@ export function Cursos({ catalogo }: { catalogo: Curso[] }) {
   return (
     <Pliego
       id="cursos" lado="der" clase="cu" palabra="Cursos"
-      foto={<FotosCursos>{lista.map((c, i) => <Caratula key={c.id} {...propsCaratula(c)} className={i ? '' : 'on'} sizes="(max-width: 900px) 100vw, 60vw" />)}</FotosCursos>}
+      foto={<FotosCursos>{lista.map((c, i) => (
+        <div key={c.id} className={`cu-cara${i ? '' : ' on'}`}>
+          {c.caratula.foto ? <Afiche {...propsAfiche(c)} sizes="(max-width: 900px) 420px, 60vw" /> : <Caratula {...propsCaratula(c)} sizes="60vw" />}
+        </div>
+      ))}</FotosCursos>}
     >
       <h2 className="pl-t">Cursos y sesiones, en grupo o a solas con Steph</h2>
       <ul className="cu-lista">
         {lista.map((c, i) => (
           <li key={c.id} data-curso={i}>
-            <Link className="cu-mini" href={`/cursos/${c.slug}`} tabIndex={-1} aria-hidden="true"><Caratula {...propsCaratula(c)} sizes="92px" /></Link>
+            <Link className="cu-mini" href={`/cursos/${c.slug}`} tabIndex={-1} aria-hidden="true">{c.caratula.foto ? <Afiche {...propsAfiche(c)} mini sizes="140px" /> : <Caratula {...propsCaratula(c)} sizes="92px" />}</Link>
             <div>
               <h3><Link href={`/cursos/${c.slug}`}>{nombreProlijo(c.nombre)}</Link></h3>
               <p>{c.resumen}</p>

@@ -1,12 +1,16 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { MOTIVOS, PALETAS, PALETAS_ORDEN, normalizarCaratula, propsCaratula, type Motivo, type Paleta } from '@/lib/caratula';
+import { useEffect, useState, type FormEvent } from 'react';
+import { colorInicial, encajeInicial, leerAfiche, propsAfiche, textosAfiche, type Proxima } from '@/lib/afiche';
+import { MOTIVOS, PALETAS, PALETAS_ORDEN, normalizarCaratula, propsCaratula, urlFoto, type Motivo, type Paleta } from '@/lib/caratula';
 import { peso } from '@/lib/format';
+import { palabraCurso } from '@/lib/palabra';
+import { Afiche } from '@/components/Afiche';
 import { Caratula, MiniMotivo } from '@/components/Caratula';
 import type { FotoSubida } from '@/lib/fotos';
 import { guardarCurso } from '../../actions';
 import { Formulario } from '../Formulario';
+import { AjustarAfiche } from './AjustarAfiche';
 import { CamposFecha, FECHA_VACIA } from './CamposFecha';
 import { ElegirFoto } from './ElegirFoto';
 
@@ -14,7 +18,7 @@ export type CursoEdit = {
   id: string; nombre: string; tipo: string; kind: string; lugar: string; duracion: string; resumen: string; descripcion: string;
   para_quien: string; incluye: string[]; programa: string[]; que_traer: string; caratula: unknown; orden: number;
   /** Lugares del grupo, tomados de las fechas que ya tiene (para las lucecitas de la carátula). */
-  cupo: number | null; precio: number | null; precio_lista: number | null;
+  cupo: number | null; /** La próxima fecha abierta: sus datos van en el afiche. */ proxima: Proxima | null; precio: number | null; precio_lista: number | null;
   sena_modo: string; sena_valor: number; medios: string;
 };
 
@@ -23,13 +27,30 @@ const ROTULO: Record<string, string> = { presencial: 'Presencial', online: 'Onli
 export function FormCurso({ curso, fotos }: { curso?: CursoEdit; fotos: FotoSubida[] }) {
   const editando = !!curso;
   const cfg = normalizarCaratula(curso?.caratula, curso?.tipo ?? 'presencial', curso?.orden);
-  const [foto, setFoto] = useState(curso ? cfg.foto : 'telas'); // un curso nuevo arranca con foto, como los demás
-  const [encuadre, setEncuadre] = useState(cfg.encuadre);
+  const inicial = leerAfiche(curso ? cfg.foto : 'telas', cfg.afiche);
+  const [foto, setFoto] = useState(inicial.foto); // un curso nuevo arranca con foto, como los demás
+  const af = inicial.cfg;
+  const [color, setColor] = useState(af.color || colorInicial(inicial.foto, curso?.orden));
+  const [encaje, setEncaje] = useState(af.encaje ?? encajeInicial(foto));
+  // de una foto subida no se sabe la medida hasta que se abre: hace falta para poder moverla
+  const sinMedida = !!foto && !encaje.prop;
+  useEffect(() => {
+    if (!sinMedida) return;
+    let vigente = true;
+    const img = new window.Image();
+    img.onload = () => { if (vigente && img.naturalHeight) setEncaje((e) => ({ ...e, prop: img.naturalWidth / img.naturalHeight })); };
+    img.src = urlFoto(foto);
+    return () => { vigente = false; };
+  }, [foto, sinMedida]);
+  function elegirFoto(id: string) {
+    setFoto(id);
+    setEncaje(encajeInicial(id));
+  }
   const [pv, setPv] = useState({
     nombre: curso?.nombre ?? '', tipo: curso?.tipo ?? 'presencial', resumen: curso?.resumen ?? '', incluye: curso?.incluye ?? [],
     precio: curso?.precio ?? null, lista: curso?.precio_lista ?? null, lugar: curso?.lugar ?? '',
     duracion: curso?.duracion ?? '', reservaComo: curso?.kind === 'consulta' ? 'consulta' : 'slot', senaModo: curso?.sena_modo ?? 'ninguna',
-    motivo: cfg.motivo as Motivo, paleta: cfg.paleta as Paleta, titulo: cfg.titulo, detalle: cfg.detalle, cupo: curso?.cupo ?? null as number | null,
+    motivo: cfg.motivo as Motivo, paleta: cfg.paleta as Paleta, titulo: cfg.titulo, detalle: cfg.detalle, palabra: af.palabra, linea: af.linea, cupo: curso?.cupo ?? null as number | null,
   });
 
   function leer(e: FormEvent<HTMLFormElement>) {
@@ -42,6 +63,7 @@ export function FormCurso({ curso, fotos }: { curso?: CursoEdit; fotos: FotoSubi
       reservaComo: String(f.get('reserva_como') ?? 'slot'), senaModo: String(f.get('sena_modo') ?? 'ninguna'),
       motivo: String(f.get('caratula_motivo') ?? antes.motivo) as Motivo, paleta: String(f.get('caratula_paleta') ?? antes.paleta) as Paleta,
       titulo: String(f.get('caratula_titulo') ?? ''), detalle: String(f.get('caratula_detalle') ?? ''),
+      palabra: String(f.get('afiche_palabra') ?? antes.palabra), linea: String(f.get('afiche_linea') ?? antes.linea),
       // en un curso nuevo, los lugares se cargan en el mismo formulario
       cupo: f.has('cupo') ? n('cupo') : antes.cupo,
     }));
@@ -50,7 +72,11 @@ export function FormCurso({ curso, fotos }: { curso?: CursoEdit; fotos: FotoSubi
   const kind = pv.tipo === 'regalo' ? 'regalo' : pv.tipo === '1a1' ? (pv.reservaComo === 'consulta' ? 'consulta' : 'slot') : 'fecha';
   const conFecha = !editando && (kind === 'fecha' || kind === 'slot');
   const datosCaratula = { nombre: pv.nombre.trim() || 'Nombre del curso', tipo: pv.tipo, kind, duracion: pv.duracion.trim() };
-  const caratula = propsCaratula({ ...datosCaratula, caratula: { motivo: pv.motivo, paleta: pv.paleta, titulo: pv.titulo, detalle: pv.detalle, foto, encuadre } }, pv.cupo);
+  const caratula = propsCaratula({ ...datosCaratula, caratula: { motivo: pv.motivo, paleta: pv.paleta, titulo: pv.titulo, detalle: pv.detalle } }, pv.cupo);
+  const datosAfiche = { ...datosCaratula, fechas: curso?.proxima ? [curso.proxima] : [] };
+  const afiche = propsAfiche({ ...datosAfiche, caratula: { foto, afiche: { palabra: pv.palabra, linea: pv.linea, color, encaje } } });
+  const palabraAuto = palabraCurso({ nombre: datosCaratula.nombre, kind });
+  const conAfiche = !!foto && kind !== 'regalo'; // la gift card tiene su propio dibujo en la web
   const detalleAuto = propsCaratula({ ...datosCaratula, caratula: { motivo: pv.motivo, paleta: pv.paleta } }, pv.cupo).detalle;
 
   return (
@@ -84,8 +110,24 @@ export function FormCurso({ curso, fotos }: { curso?: CursoEdit; fotos: FotoSubi
         </fieldset>
 
         <fieldset className="fs">
-          <h3>Carátula</h3><small>La imagen del curso: la ve la alumna en la tarjeta y en la página del curso (sin texto), y cuando alguien comparte el link (con el título y la línea de abajo). Probá y mirá cómo queda a la derecha.</small>
-          <div className="row2">
+          <h3>Afiche</h3><small>Elegí una foto y el afiche se arma solo, con los colores de la marca y los datos del curso. Mirá cómo queda en la muestra.</small>
+          <ElegirFoto foto={foto} subidas={fotos} onFoto={elegirFoto} dibujo={<MiniMotivo motivo={pv.motivo} paleta={pv.paleta} />} />
+          <input type="hidden" name="afiche_encaje" value={foto ? JSON.stringify(encaje) : ''} />
+          {conAfiche && (
+            <>
+              <AjustarAfiche foto={foto} color={color} encaje={encaje} onColor={setColor} onEncaje={setEncaje} />
+              <div className="row2">
+                <div className="f"><label htmlFor="afiche_palabra">Palabra grande</label>
+                  <input id="afiche_palabra" name="afiche_palabra" maxLength={14} defaultValue={af.palabra} placeholder={palabraAuto} />
+                  <small>Si la dejás vacía, sale del nombre. Mejor corta: Enero, Color, Sesión.</small></div>
+                <div className="f"><label htmlFor="afiche_linea">Última línea</label>
+                  <input id="afiche_linea" name="afiche_linea" maxLength={48} defaultValue={af.linea} placeholder={textosAfiche(datosAfiche).linea} />
+                  <small>Si la dejás vacía, se arma con la próxima fecha, el turno o la duración.</small></div>
+              </div>
+            </>
+          )}
+          {/* con foto quedan escondidas, no se sacan: así se conserva lo que tenía el curso */}
+          <div className="row2" hidden={!!foto}>
             <div className="f"><label htmlFor="caratula_titulo">Título de la carátula</label>
               <input id="caratula_titulo" name="caratula_titulo" maxLength={40} defaultValue={cfg.titulo} placeholder={pv.nombre || 'Igual al nombre del curso'} />
               <small>Solo se ve en la imagen que aparece al compartir el link. Mejor corto. Si lo dejás vacío, usa el nombre del curso.</small></div>
@@ -93,8 +135,6 @@ export function FormCurso({ curso, fotos }: { curso?: CursoEdit; fotos: FotoSubi
               <input id="caratula_detalle" name="caratula_detalle" maxLength={48} defaultValue={cfg.detalle} placeholder={detalleAuto} />
               <small>También solo al compartir el link. Si la dejás vacía, se arma sola con el formato y los lugares.</small></div>
           </div>
-          <ElegirFoto foto={foto} encuadre={encuadre} subidas={fotos} onFoto={(f) => { setFoto(f); setEncuadre('centro'); }} onEncuadre={setEncuadre} dibujo={<MiniMotivo motivo={pv.motivo} paleta={pv.paleta} />} />
-          {/* con foto quedan escondidas, no se sacan: así se conserva el dibujo que tenía el curso */}
           <div className="f" role="radiogroup" aria-labelledby="lbl-motivo" hidden={!!foto}>
             <span id="lbl-motivo" className="lbl">Ilustración</span>
             <div className="opts">
@@ -172,7 +212,7 @@ export function FormCurso({ curso, fotos }: { curso?: CursoEdit; fotos: FotoSubi
       <aside className="preview" aria-label="Así se ve en la web">
         <p style={{ fontWeight: 600, margin: '0 0 8px' }}>Así se ve en la web</p>
         <div className="pv">
-          <Caratula {...caratula} />
+          {conAfiche ? <div className="pv-af"><Afiche {...afiche} /></div> : <Caratula {...caratula} foto={foto} />}
           <div className="pv-b">
             <span className="pv-tag">{ROTULO[pv.tipo]}</span>
             <h3>{pv.nombre || 'Nombre del curso'}</h3>

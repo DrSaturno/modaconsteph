@@ -7,6 +7,7 @@ import { claveCorrecta, hashClave } from '@/lib/hash';
 import { permitir } from '@/lib/limites';
 import { query, tx } from '@/lib/db';
 import { entero, instanteAR, horaDeInicio, lineas, slugify, texto } from '@/lib/admin-form';
+import { normalizarAfiche } from '@/lib/afiche';
 import { esFotoSubida, normalizarCaratula } from '@/lib/caratula';
 import { borrarFotoSubida, guardarFoto, listarFotos, type FotoSubida } from '@/lib/fotos';
 import { encolar, enviarAhora, enviarMail, reintentarFallidos } from '@/lib/mail/cola';
@@ -166,6 +167,8 @@ export async function actualizarConsulta(f: FormData) {
 
 const TIPOS = ['presencial', 'online', '1a1', 'regalo'];
 
+const leerJson = (t: string): unknown => { try { return JSON.parse(t); } catch { return null; } };
+
 function datosCurso(f: FormData) {
   const tipo = TIPOS.includes(texto(f, 'tipo')) ? texto(f, 'tipo') : 'presencial';
   const kind = tipo === 'regalo' ? 'regalo' : tipo === '1a1' ? (texto(f, 'reserva_como') === 'consulta' ? 'consulta' : 'slot') : 'fecha';
@@ -177,7 +180,8 @@ function datosCurso(f: FormData) {
     caratula: JSON.stringify(normalizarCaratula({
       motivo: texto(f, 'caratula_motivo'), paleta: texto(f, 'caratula_paleta'),
       titulo: texto(f, 'caratula_titulo'), detalle: texto(f, 'caratula_detalle'),
-      foto: texto(f, 'caratula_foto'), encuadre: texto(f, 'caratula_encuadre'),
+      foto: texto(f, 'caratula_foto'),
+      afiche: normalizarAfiche({ palabra: texto(f, 'afiche_palabra'), linea: texto(f, 'afiche_linea'), color: texto(f, 'afiche_color'), encaje: leerJson(texto(f, 'afiche_encaje')) }),
     }, tipo)),
     precio: entero(f, 'precio'), precio_lista: entero(f, 'precio_lista'),
     sena_modo: senaModo, sena_valor: senaModo === 'ninguna' ? 0 : entero(f, 'sena_valor') ?? 0,

@@ -34,6 +34,8 @@ async function Contenido({ params, searchParams }: PageProps<'/admin/cursos/[id]
   const grupal = c.kind === 'fecha' || c.kind === 'slot';
   const ahora = Date.now();
   const cupos = fechas.filter((f) => new Date(f.inicio).getTime() > ahora).map((f) => Number(f.cupo));
+  const prox = fechas.filter((f) => f.estado === 'abierta' && new Date(f.inicio).getTime() > ahora).at(-1); // vienen de la más nueva a la más vieja
+  const proxima = prox ? { inicio: new Date(prox.inicio).toISOString(), hora: String(prox.hora), otrasClases: String(prox.otras_clases) } : null;
   const cupo = cupos.length ? Math.max(...cupos) : null;
 
   return (
@@ -43,7 +45,7 @@ async function Contenido({ params, searchParams }: PageProps<'/admin/cursos/[id]
         <a className="btn sec sm" href={`/cursos/${c.slug}`} target="_blank" rel="noopener">Ver en la web</a>
       </Titulo>
       <Aviso ok={typeof sp.ok === 'string' ? sp.ok : undefined} />
-      {puede ? <FormCurso fotos={await listarFotos()} curso={{ id: c.id, nombre: c.nombre, tipo: c.tipo, kind: c.kind, lugar: c.lugar, duracion: c.duracion, resumen: c.resumen, descripcion: c.descripcion, para_quien: c.para_quien, incluye: c.incluye, programa: c.programa, que_traer: c.que_traer, caratula: c.caratula, orden: c.orden, cupo, precio: c.precio, precio_lista: c.precio_lista, sena_modo: c.sena_modo, sena_valor: c.sena_valor, medios: c.medios }} /> : <p className="empty">Tu usuario solo puede ver.</p>}
+      {puede ? <FormCurso fotos={await listarFotos()} curso={{ id: c.id, nombre: c.nombre, tipo: c.tipo, kind: c.kind, lugar: c.lugar, duracion: c.duracion, resumen: c.resumen, descripcion: c.descripcion, para_quien: c.para_quien, incluye: c.incluye, programa: c.programa, que_traer: c.que_traer, caratula: c.caratula, orden: c.orden, cupo, proxima, precio: c.precio, precio_lista: c.precio_lista, sena_modo: c.sena_modo, sena_valor: c.sena_valor, medios: c.medios }} /> : <p className="empty">Tu usuario solo puede ver.</p>}
 
       {grupal && (
         <section className="card" style={{ marginTop: 28 }} id="fechas" aria-labelledby="h-fechas">
