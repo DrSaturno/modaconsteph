@@ -212,7 +212,7 @@ export function FormCurso({ curso, fotos }: { curso?: CursoEdit; fotos: FotoSubi
       <aside className="preview" aria-label="Así se ve en la web">
         <p style={{ fontWeight: 600, margin: '0 0 8px' }}>Así se ve en la web</p>
         <div className="pv">
-          {conAfiche ? <div className="pv-af"><Afiche {...afiche} /></div> : <Caratula {...caratula} foto={foto} />}
+          {conAfiche ? <><div className="pv-af"><Afiche {...afiche} lleno /></div><div className="pv-mini"><Afiche {...afiche} mini /><small>En la lista de cursos se ve chico, así.</small></div></> : <Caratula {...caratula} foto={foto} />}
           <div className="pv-b">
             <span className="pv-tag">{ROTULO[pv.tipo]}</span>
             <h3>{pv.nombre || 'Nombre del curso'}</h3>

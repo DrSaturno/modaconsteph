@@ -76,10 +76,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 /* cursos */
 .cu{--corte:57vw;background:var(--crema)}
 .cu-fotos,.cu-cara,.cu-cara .cv{position:absolute;inset:0;aspect-ratio:auto}
-.cu-cara{display:grid;place-items:center;background:var(--rosa-claro);opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
+.cu-cara{opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
 .cu-cara.on{opacity:1;visibility:visible}
-/* el afiche entra entero, apoyado sobre el fondo: nunca se recorta */
-.cu-cara .af{width:min(70%,calc((100svh - 74px)*.45));box-shadow:0 18px 44px color-mix(in srgb,var(--borgona) 26%,transparent)}
+/* en compu el botón de WhatsApp va en esa esquina: el logo le deja lugar */
+@media (min-width:901px){.cu-cara .af .af-logo{right:104px}.cu-cara .af .af-t{right:calc(118px + 17*var(--u))}}
 /* en la compu la foto grande mide lo que la pantalla y acompaña al bajar: estirada a toda la sección recortaba demasiado */
 @media (min-width:901px){
   .cu .pl-foto{overflow:clip}
@@ -157,8 +157,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .crumb a{font-weight:600;color:var(--borgona);text-underline-offset:4px}
 .fi h1{font-size:clamp(30px,3.2vw,48px);margin-bottom:16px;overflow-wrap:break-word}
 .fi .cv{position:absolute;inset:0;aspect-ratio:auto}
-.fi .pl-foto:has(.af){display:grid;place-items:center;background:var(--rosa-claro)}
-.fi .af{width:min(62%,350px);box-shadow:0 18px 44px color-mix(in srgb,var(--borgona) 26%,transparent)}
 .lead{font-size:17px;max-width:46ch}
 .fi-b{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
 .pagina{padding-block:80px}
@@ -252,7 +250,7 @@ footer{background:var(--borgona);color:var(--rosa-claro);padding:64px var(--marg
   .po .pl-foto::after{background:linear-gradient(color-mix(in srgb,var(--grafito) 38%,transparent),transparent 70%)}
   .po h1{left:20px;top:28px;bottom:auto;width:min(300px,calc(100vw - 40px));font-size:34px}
   .fe{grid-template-columns:56px minmax(0,1fr);gap:8px 12px;padding:18px 0}.fe>b{font-size:38px}.fe>b.fe-1a1{font-size:22px}.fe h3{font-size:18px}
-  .cu{--alto:570px}.cu .pl-foto{height:var(--alto)}.cu-cara .af{width:256px}
+  .cu{--alto:570px}.cu .pl-foto{height:var(--alto)}
   .cu-lista li{grid-template-columns:92px minmax(0,1fr);gap:4px 16px;padding:20px 0;align-items:start}
   .cu-mini{width:92px}
   .cu-lista h3{font-size:19px}.cu-lista .btn{grid-column:2}
@@ -263,7 +261,7 @@ footer{background:var(--borgona);color:var(--rosa-claro);padding:64px var(--marg
   .du{--alto:270px}
   .du-n{left:20px;right:20px;top:36px;width:auto}
   .acc p{padding-right:0}
-  .fi{--alto:570px}.fi .af{width:256px}
+  .fi{--alto:570px}
   .pagina{padding-block:20px 60px}
   .ficha{grid-template-columns:minmax(0,1fr);gap:44px}
   .ficha-lado{position:static;order:-1}.lado-card{padding:26px 22px}

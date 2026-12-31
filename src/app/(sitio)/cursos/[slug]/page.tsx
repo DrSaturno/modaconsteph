@@ -54,7 +54,7 @@ export default async function FichaCurso({ params }: PageProps<'/cursos/[slug]'>
       <VerCurso slug={c.slug} nombre={c.nombre} tipo={c.tipo} precio={c.fechas[0]?.precio ?? c.precio} />
       <Pliego
         lado="izq" clase="fi" palabra={c.caratula.foto && c.kind !== 'regalo' ? propsAfiche(c).palabra : palabraCurso(c)}
-        foto={c.caratula.foto && c.kind !== 'regalo' ? <Afiche {...propsAfiche(c)} sizes="(max-width: 900px) 420px, 50vw" prioridad /> : <Caratula {...cara} sizes="(max-width: 900px) 100vw, 55vw" prioridad />}
+        foto={c.caratula.foto && c.kind !== 'regalo' ? <Afiche {...propsAfiche(c)} lleno sizes="(max-width: 900px) 100vw, 50vw" prioridad /> : <Caratula {...cara} sizes="(max-width: 900px) 100vw, 55vw" prioridad />}
       >
         <p className="crumb"><Link href="/#cursos">Todos los cursos</Link> · {rotulo}</p>
         <h1>{nombreProlijo(c.nombre)}</h1>

@@ -201,7 +201,7 @@ export function Cursos({ catalogo }: { catalogo: Curso[] }) {
       id="cursos" lado="der" clase="cu" palabra="Cursos"
       foto={<FotosCursos>{lista.map((c, i) => (
         <div key={c.id} className={`cu-cara${i ? '' : ' on'}`}>
-          {c.caratula.foto ? <Afiche {...propsAfiche(c)} sizes="(max-width: 900px) 420px, 60vw" /> : <Caratula {...propsCaratula(c)} sizes="60vw" />}
+          {c.caratula.foto ? <Afiche {...propsAfiche(c)} lleno sizes="(max-width: 900px) 100vw, 50vw" /> : <Caratula {...propsCaratula(c)} sizes="60vw" />}
         </div>
       ))}</FotosCursos>}
     >

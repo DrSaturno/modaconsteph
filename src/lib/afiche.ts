@@ -49,12 +49,13 @@ const LIMITES = { x: [-90, 90], y: [-90, 90], zoom: [0.4, 2], luz: [0.7, 1.5], t
 const NEUTRO: Encaje = { prop: 0, x: 0, y: 0, zoom: 1, luz: 1.1, tinte: 1, espejo: false };
 
 /** Las fotos de la referencia de Steph: ya vienen con el tono y el encuadre del afiche. */
-const PREPARADAS: Record<string, { color: ColorAfiche; encaje: Partial<Encaje> }> = {
-  'labiales-cerca': { color: 'vino', encaje: { tinte: 0, luz: 1 } },
-  espejito: { color: 'nude', encaje: { tinte: 0, luz: 1 } },
-  'paleta-enero': { color: 'fucsia', encaje: { tinte: 0, luz: 1 } },
-  'brochas-enero': { color: 'uva', encaje: { tinte: 0, luz: 1 } },
-  'pinceles-cerca': { color: 'rosa', encaje: { tinte: 0, luz: 1 } },
+/** `foco`: qué altura de la foto (0 a 1) va al centro cuando el afiche llena el costado, para que lo importante quede debajo de la palabra. */
+const PREPARADAS: Record<string, { color: ColorAfiche; encaje: Partial<Encaje>; foco: number }> = {
+  'labiales-cerca': { color: 'vino', encaje: { tinte: 0, luz: 1 }, foco: 0.54 },
+  espejito: { color: 'nude', encaje: { tinte: 0, luz: 1 }, foco: 0.55 },
+  'paleta-enero': { color: 'fucsia', encaje: { tinte: 0, luz: 1 }, foco: 0.4 },
+  'brochas-enero': { color: 'uva', encaje: { tinte: 0, luz: 1 }, foco: 0.42 },
+  'pinceles-cerca': { color: 'rosa', encaje: { tinte: 0, luz: 1 }, foco: 0.39 },
 };
 /**
  * Lo que Steph definió en su referencia para los cursos que ya estaban cargados. Vale mientras no les toque el afiche en el panel:
@@ -169,4 +170,14 @@ export function piezasFoto(e: Encaje): Pieza[] {
     izq: (izq + c * ancho * junta) * 100, arr: ((arr + f * alto * junta) / H) * 100, ancho: ancho * 100, alto: (alto / H) * 100,
     dx: (c !== 0) !== e.espejo, dy: f !== 0,
   })));
+}
+
+/**
+ * Lo mismo cuando el afiche llena una caja de cualquier forma (el costado de la web): qué punto de la foto queda en el centro (0 a 1).
+ * Ahí la foto cubre siempre toda la caja, así que nunca se achica más que eso.
+ */
+export function centroFoto(e: Encaje, foto: string): { x: number; y: number; zoom: number } {
+  const alto = Math.max(ALTO, 1 / e.prop) * e.zoom;
+  const r = (n: number) => Math.round(Math.min(1, Math.max(0, n)) * 1000) / 1000;
+  return { x: r(0.5 - e.x / 100 / (alto * e.prop)), y: r((PREPARADAS[foto]?.foco ?? 0.5) - e.y / 100 / alto), zoom: Math.max(1, e.zoom) };
 }

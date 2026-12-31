@@ -1,5 +1,6 @@
-/* Afiches de los cursos: palabra arriba, foto en el medio, datos abajo. Todo se mide en % del ancho del afiche (cqw). */
+/* Afiches de los cursos: palabra arriba, foto en el medio, datos abajo. Todo se mide en --u: el 1% del ancho del afiche. */
 .af{position:relative;isolation:isolate;overflow:hidden;container-type:inline-size;aspect-ratio:43/84;color:var(--af-texto);background:var(--af-arriba);-webkit-user-select:none;user-select:none}
+.af>*{--u:1cqw}
 .af-foto{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:var(--af-tinte)}
 .af-foto img{filter:brightness(var(--af-luz)) saturate(1.12)}
 .af-pieza{position:absolute}
@@ -8,9 +9,14 @@
 .af-foto::before{background:var(--af-tinte);opacity:var(--af-fuerza);mix-blend-mode:multiply}
 /* arriba y abajo la foto se funde con el color liso, donde van las letras */
 .af-foto::after{background:linear-gradient(180deg,var(--af-arriba) 17%,color-mix(in srgb,var(--af-arriba) 55%,transparent) 24%,transparent 34%),linear-gradient(0deg,var(--af-abajo) 6%,color-mix(in srgb,var(--af-abajo) 72%,transparent) 13%,transparent 25%)}
-.af-w{position:absolute;left:9cqw;top:8cqw;color:var(--af-palabra);white-space:nowrap}
-.af-w span{display:block;font-size:7cqw;font-weight:700;letter-spacing:.045em;line-height:1.3;text-transform:uppercase}
-.af-w b{display:block;margin-left:-.05em;font-weight:700;font-size:var(--af-cuerpo);letter-spacing:-.03em;line-height:1.08}
-.af-t{position:absolute;left:6.4cqw;right:21.5cqw;bottom:6.5cqw;font-size:5.6cqw;font-weight:600;letter-spacing:-.022em;line-height:1.4}
+.af-w{position:absolute;left:calc(9*var(--u));top:calc(8*var(--u));color:var(--af-palabra);white-space:nowrap}
+.af-w span{display:block;font-size:calc(7*var(--u));font-weight:700;letter-spacing:.045em;line-height:1.3;text-transform:uppercase}
+.af-w b{display:block;margin-left:-.05em;font-weight:700;font-size:calc(var(--af-cuerpo)*var(--u));letter-spacing:-.03em;line-height:1.08}
+.af-t{position:absolute;left:calc(6.4*var(--u));right:calc(21.5*var(--u));bottom:calc(6.5*var(--u));font-size:calc(5.6*var(--u));font-weight:600;letter-spacing:-.022em;line-height:1.4}
 .af-t span{display:block}
-.af .af-logo{position:absolute;right:4.5cqw;bottom:6.5cqw;width:17cqw;height:auto}
+.af .af-logo{position:absolute;right:calc(4.5*var(--u));bottom:calc(6.5*var(--u));width:calc(17*var(--u));height:auto}
+
+/* afiche que llena toda su caja: la foto la cubre entera y las letras se miden también por el alto, para que no se la coman */
+.af-lleno{position:absolute;inset:0;aspect-ratio:auto;container-type:size}
+.af-lleno>*{--u:min(1cqw,.66cqh)}
+.af-cubre{--w:calc(max(100cqw,100cqh*var(--prop))*var(--zoom));--h:calc(var(--w)/var(--prop));position:absolute;width:var(--w);height:var(--h);left:clamp(100cqw - var(--w),50cqw - var(--w)*var(--cx),0px);top:clamp(100cqh - var(--h),54cqh - var(--h)*var(--cy),0px)}
