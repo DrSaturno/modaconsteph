@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   // base embebida para desarrollo local: carga archivos propios, no se debe empaquetar
   serverExternalPackages: ['@electric-sql/pglite'],
   // las tipografías de la imagen para compartir se leen del disco: hay que incluirlas en lo que se sube
-  outputFileTracingIncludes: { '/cursos/**': ['./src/assets/fonts/**/*', './public/img/cursos/*'] },
+  outputFileTracingIncludes: { '/cursos/**': ['./src/assets/fonts/**/*', './public/img/revista/*'] },
   // La tienda vieja vivía en modaconsteph.com.ar (Tiendup). Cuando ese dominio apunta a esta web, cada dirección vieja
   // lleva a lo más parecido que hay hoy y todo lo demás va a la portada. Solo actúa con el dominio .com.ar: en
   // modaconsteph.com no cambia nada. Permanente (308), para que Google traslade lo que tenía indexado.

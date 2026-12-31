@@ -35,5 +35,5 @@ export async function leerFoto(foto: string): Promise<Buffer | null> {
     return r[0] ? Buffer.from(r[0].b, 'base64') : null;
   }
   if (!FOTOS.some((f) => f.id === foto)) return null;
-  return readFile(path.join(process.cwd(), 'public', 'img', 'cursos', `${foto}.jpg`)).catch(() => null);
+  return readFile(path.join(process.cwd(), 'public', 'img', 'revista', `${foto}.jpg`)).catch(() => null);
 }

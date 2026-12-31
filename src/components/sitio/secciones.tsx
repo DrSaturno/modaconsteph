@@ -1,13 +1,16 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { propsCaratula } from '@/lib/caratula';
-import { cuposTexto, etiquetaFecha, partes, peso } from '@/lib/format';
-import { PASOS, POLITICA, PREGUNTAS, RESENAS } from '@/lib/contenido';
+import { cuposTexto, etiquetaFecha, partes, ymdAR } from '@/lib/format';
+import { nombreProlijo } from '@/lib/palabra';
+import { POLITICA, PREGUNTAS, RESENAS } from '@/lib/contenido';
 import type { AjustesPublicos, Curso, Fecha } from '@/lib/tipos';
 import { Caratula } from '../Caratula';
 import { Boletin } from './Boletin';
-import { FiltroCursos } from './FiltroCursos';
-import { Lugares, ReservarBtn } from './Reservas';
+import { FotosCursos } from './FotosCursos';
+import { Menu } from './Menu';
+import { Pliego } from './Pliego';
+import { ReservarBtn } from './Reservas';
 
 export type ConFecha = { curso: Curso; fecha: Fecha };
 
@@ -25,13 +28,12 @@ export function Cabecera() {
   const links = [['#fechas', 'Fechas'], ['#cursos', 'Cursos'], ['#regalo', 'Regalá'], ['#steph', 'Sobre Steph'], ['#faq', 'Preguntas']];
   return (
     <header className="top">
-      <div className="wrap top-in">
+      <div className="top-in">
         <Link className="logo" href="/" aria-label="Moda con Steph, inicio"><Image src="/img/logo-rosa.png" alt="Moda con Steph" width={84} height={60} style={{ height: 60, width: 'auto' }} priority /></Link>
         <nav aria-label="Principal">{links.map(([h, t]) => <Link key={h} href={`/${h}`}>{t}</Link>)}</nav>
         <div className="top-r">
           <Link className="btn sm" href="/#fechas">Reservar</Link>
-          <details className="menu"><summary aria-label="Abrir menú">Menú</summary>
-            <div>{links.map(([h, t]) => <Link key={h} href={`/${h}`}>{t}</Link>)}</div></details>
+          <Menu links={links} />
         </div>
       </div>
     </header>
@@ -41,10 +43,10 @@ export function Cabecera() {
 export function Pie({ aj }: { aj: AjustesPublicos }) {
   return (
     <footer>
-      <div className="wrap">
+      <div className="pie">
         <div className="foot-in">
           <div>
-            <Image src="/img/logo-rosa.png" alt="Moda con Steph" width={101} height={72} style={{ height: 72, width: 'auto' }} />
+            <Image src="/img/logo-claro.png" alt="Moda con Steph" width={101} height={72} style={{ height: 72, width: 'auto' }} />
             <p>Estudio de maquillaje e imagen personal.<br />Belgrano, CABA, a pasos de Av. Cabildo, con subte y colectivos.</p>
           </div>
           <div>
@@ -101,96 +103,65 @@ export function BurbujaWhatsApp({ aj }: { aj: AjustesPublicos }) {
   );
 }
 
-/* ---------- Portada ---------- */
+/*
+ * La portada es una revista: cada sección es un "pliego" con una palabra gigante que cruza de la foto al fondo liso.
+ * Los precios no van acá: se ven solo en la página de cada curso y al momento de pagar.
+ */
 
-function Bombitas() {
-  // arriba y derecha de izquierda a derecha, abajo y a la izquierda al revés: se encienden dando la vuelta al espejo
-  const fila = (cls: string, n: number, desde: number, invertir: boolean) => (
-    <div className={`row ${cls}`}>
-      {Array.from({ length: n }, (_, i) => <span key={i} className="bulb" style={{ '--i': desde + (invertir ? n - 1 - i : i) } as React.CSSProperties} />)}
-    </div>
-  );
-  return <div className="bulbs" aria-hidden="true">{fila('t', 7, 0, false)}{fila('r', 6, 7, false)}{fila('b', 7, 13, true)}{fila('l', 6, 20, true)}</div>;
-}
+/** "Sábado 9, 16, 23 y 30 de enero · 11 a 13 h", sin el punto final que a veces queda al cargar las fechas. */
+const cuando = (f: Fecha) => `${etiquetaFecha(f).replace(/\.\s*$/, '')} · ${f.hora.replaceAll(' ', '\u00a0')}`;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ---------- Portada: el mes y sus fechas ---------- */
 
 export function Portada({ catalogo }: { catalogo: Curso[] }) {
   const todas = fechasGrupales(catalogo);
   const prox = todas[0];
-  const otra = prox && todas.find((x) => x.curso.id !== prox.curso.id);
-  const p = prox && partes(prox.fecha.inicio);
+  const mes = prox && partes(prox.fecha.inicio).mesLargo;
+  const esDelMes = (x: ConFecha) => ymdAR(x.fecha.inicio).slice(0, 7) === ymdAR(prox.fecha.inicio).slice(0, 7);
+  const delMes = todas.filter(esDelMes);
+  const despues = todas.filter((x) => !esDelMes(x));
+  const sesion = catalogo.find((c) => c.kind === 'slot');
   return (
-    <section className="hero" id="inicio">
-      <div className="wrap hero-in">
-        <div className="hero-txt">
-          <p className="eyebrow">Estudio de maquillaje e imagen · Belgrano</p>
-          <h1>Aprendé a maquillarte entendiendo qué funciona <em>para vos.</em></h1>
-          <p className="lead">Talleres y cursos de maquillaje y colorimetría en grupos de hasta 4 alumnas. En el estudio de Steph o en vivo por Zoom.</p>
-          <div className="cta-row">
-            {prox ? <ReservarBtn slug={prox.curso.slug} fechaId={prox.fecha.id}>Reservar mi lugar</ReservarBtn> : <Link className="btn" href="#cursos">Ver propuestas</Link>}
-            <a className="btn ghost" href="#fechas">Ver todas las fechas</a>
+    <Pliego
+      id="fechas" lado="izq" clase="po" palabra={mes ? cap(mes) : 'Pronto'}
+      foto={<Image src="/img/revista/labios.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 47vw" style={{ objectFit: 'cover', objectPosition: '40% 60%' }} loading="eager" fetchPriority="high" />}
+      encima={<h1>Maquillarte sabiendo lo que hacés.</h1>}
+    >
+      <h2 className="pl-t">{mes ? `Fechas de ${mes}${delMes.every((x) => x.curso.tipo === 'presencial') ? ' en el estudio de Belgrano' : ''}` : 'Estamos armando el calendario'}</h2>
+      {delMes.map(({ curso, fecha }) => (
+        <article className="fe" key={fecha.id}>
+          <b>{partes(fecha.inicio).num}</b>
+          <div>
+            <h3><Link href={`/cursos/${curso.slug}`}>{nombreProlijo(curso.nombre)}</Link></h3>
+            <p>{cuando(fecha)}</p>
+            <p>{cuposTexto(fecha.libres, fecha.cupo)}</p>
           </div>
-          <ul className="proof"><li><b>+110</b> reseñas en Google</li><li><b>Hasta 4</b> alumnas por grupo</li><li><b>Presencial</b> y online</li></ul>
+          <ReservarBtn slug={curso.slug} fechaId={fecha.id} className="btn sm">{fecha.libres > 0 ? 'Reservar' : 'Lista de espera'}</ReservarBtn>
+        </article>
+      ))}
+      {!prox && (
+        <div className="fe-vacio">
+          <p>Dejá tu mail y te avisamos apenas se abra la próxima fecha.</p>
+          <Boletin origen="espera" ok="Listo, te avisamos cuando abra la próxima fecha." boton="Avisarme" />
         </div>
-        <div className="mirror">
-          <Bombitas />
-          <div className="glass">
-            {prox ? (
-              <>
-                <p className="g-label">Tu próxima clase</p>
-                <div className="g-date"><span className="g-num">{p!.num}</span><span className="g-m"><b>{p!.diaLargo}</b>{p!.mesLargo} · {prox.fecha.hora}</span></div>
-                <h2 className="g-title">{prox.curso.nombre}</h2>
-                <p className="g-meta">{prox.curso.lugar} · grupo de hasta {prox.fecha.cupo} alumnas</p>
-                <div className="g-seats"><Lugares total={prox.fecha.cupo} libres={prox.fecha.libres} /><span>{cuposTexto(prox.fecha.libres, prox.fecha.cupo)}</span></div>
-                <div className="g-price">{prox.fecha.precioLista && <s>{peso(prox.fecha.precioLista)}</s>}<b>{peso(prox.fecha.precio)}</b></div>
-                <ReservarBtn slug={prox.curso.slug} fechaId={prox.fecha.id} className="btn dark">{prox.fecha.libres > 0 ? 'Reservar mi lugar' : 'Anotarme en la lista de espera'}</ReservarBtn>
-                {otra && <p className="g-also">También en {partes(otra.fecha.inicio).mesLargo}: <ReservarBtn slug={otra.curso.slug} fechaId={otra.fecha.id} className="link">{otra.curso.nombre}{otra.curso.tipo === 'online' ? ', online' : ''}</ReservarBtn></p>}
-              </>
-            ) : (
-              <>
-                <p className="g-label">Próximas fechas</p>
-                <h2 className="g-title" style={{ marginTop: 14 }}>Estamos armando el calendario</h2>
-                <p className="g-meta" style={{ marginBottom: 18 }}>Dejá tu mail y te avisamos apenas se abra la próxima fecha.</p>
-                <Boletin origen="espera" ok="Listo, te avisamos cuando abra la próxima fecha." boton="Avisarme" />
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Agenda ---------- */
-
-export function Agenda({ catalogo }: { catalogo: Curso[] }) {
-  const filas = fechasGrupales(catalogo);
-  return (
-    <section className="sec" id="fechas">
-      <div className="wrap">
-        <p className="eyebrow">Agenda</p>
-        <h2 style={{ marginTop: 10 }}>Próximas fechas</h2>
-        <p className="sec-sub">Cada lugar es una luz. Las que permanecen encendidas indican los lugares disponibles. La disponibilidad se actualiza automáticamente con cada reserva.</p>
-        <div className="sheet">
-          {filas.map(({ curso, fecha }) => {
+      )}
+      {sesion && (
+        <article className="fe">
+          <b className="fe-1a1">1 a 1</b>
+          <div><h3><Link href={`/cursos/${sesion.slug}`}>{nombreProlijo(sesion.nombre)}</Link></h3><p>{[sesion.duracion, 'el día que elijas'].filter(Boolean).join(', ')}</p></div>
+          <Accion c={sesion} />
+        </article>
+      )}
+      {despues.length > 0 && (
+        <ul className="fe-despues">
+          {despues.map(({ curso, fecha }) => {
             const p = partes(fecha.inicio);
-            return (
-              <article className="sheet-row" key={fecha.id}>
-                <div className="sd"><b>{p.num}</b><span>{p.diaCorto} · {p.mesCorto}</span></div>
-                <div><h3 className="sr-t"><Link href={`/cursos/${curso.slug}`} style={{ color: 'inherit', textDecoration: 'none' }}>{curso.nombre}</Link></h3>
-                  <p className="sr-m">{etiquetaFecha(fecha)} · {fecha.hora} · {curso.lugar}</p></div>
-                <div className="sr-s"><Lugares total={fecha.cupo} libres={fecha.libres} /><span>{cuposTexto(fecha.libres, fecha.cupo)}</span></div>
-                <div className="sr-p">{fecha.precioLista && <s>{peso(fecha.precioLista)}</s>}<b>{peso(fecha.precio)}</b></div>
-                <ReservarBtn slug={curso.slug} fechaId={fecha.id}>{fecha.libres > 0 ? 'Reservar' : 'Lista de espera'}</ReservarBtn>
-              </article>
-            );
+            return <li key={fecha.id}><Link href={`/cursos/${curso.slug}`}>{p.num} de {p.mesLargo}: {nombreProlijo(curso.nombre)}</Link></li>;
           })}
-          <div className="sheet-wait">
-            <p><b>{filas.length ? '¿No encontraste una fecha ideal para vos?' : 'Todavía no hay fechas abiertas.'}</b> Dejanos tu mail y te avisamos en cuanto haya propuestas disponibles.</p>
-            <Boletin origen="espera" ok="Listo, te avisamos cuando abra la próxima fecha." boton="Avisarme" />
-          </div>
-        </div>
-      </div>
-    </section>
+        </ul>
+      )}
+    </Pliego>
   );
 }
 
@@ -198,84 +169,61 @@ export function Agenda({ catalogo }: { catalogo: Curso[] }) {
 
 const ROTULO = { presencial: 'Presencial', online: 'Online', '1a1': '1 a 1', regalo: 'Regalo' } as const;
 
-export function TarjetaCurso({ c }: { c: Curso }) {
+/** El botón de un curso: reserva si hay fecha, pide entrevista si es una consulta, y si no lleva a su página. */
+function Accion({ c }: { c: Curso }) {
   const prox = c.fechas[0];
-  const precio = prox ? prox.precio : c.precio;
-  const lista = prox ? prox.precioLista : c.precioLista;
-  const hayLugar = c.kind === 'consulta' || c.fechas.length > 0;
-  return (
-    <article className="card" data-tipo={c.tipo}>
-      <Link className="card-img" href={`/cursos/${c.slug}`} tabIndex={-1} aria-hidden="true"><Caratula {...propsCaratula(c)} /></Link>
-      <div className="card-b">
-        <span className="tag">{ROTULO[c.tipo]}</span>
-        <h3><Link href={`/cursos/${c.slug}`}>{c.nombre}</Link></h3>
-        <p>{c.resumen}</p>
-        <div className="card-meta"><span>{c.duracion}</span><span>{c.lugar}</span></div>
-        {c.incluye.length > 0 && <details><summary>Qué incluye</summary><ul>{c.incluye.map((i) => <li key={i}>{i}</li>)}</ul></details>}
-        <div className="card-f">
-          <div className="card-pr">{precio ? <>{lista && <s>{peso(lista)}</s>}<b>{peso(precio)}</b></> : <b style={{ fontSize: 17 }}>A consultar</b>}</div>
-          {hayLugar
-            ? <ReservarBtn slug={c.slug} fechaId={prox?.id} className="btn dark sm">{c.kind === 'consulta' ? 'Pedir entrevista' : 'Reservar'}</ReservarBtn>
-            : <Link className="btn dark sm" href={`/cursos/${c.slug}`}>Ver detalle</Link>}
-        </div>
-      </div>
-    </article>
-  );
+  if (c.kind === 'consulta') return <ReservarBtn slug={c.slug} className="btn sm">Pedir entrevista</ReservarBtn>;
+  if (!prox) return <Link className="btn sm" href={`/cursos/${c.slug}`}>Ver detalle</Link>;
+  const hayLugar = c.fechas.some((f) => f.libres > 0);
+  return <ReservarBtn slug={c.slug} fechaId={(c.fechas.find((f) => f.libres > 0) ?? prox).id} className="btn sm">{hayLugar ? 'Reservar' : 'Lista de espera'}</ReservarBtn>;
 }
 
 export function Cursos({ catalogo }: { catalogo: Curso[] }) {
+  const lista = catalogo.filter((c) => c.kind !== 'regalo');
   return (
-    <section className="sec cursos" id="cursos">
-      <div className="wrap">
-        <p className="eyebrow">Propuestas</p>
-        <h2 style={{ marginTop: 10 }}>Cursos y sesiones</h2>
-        <p className="sec-sub">Experiencias para aprender y descubrir a tu ritmo, en grupo o de forma personalizada, en el estudio o desde casa.</p>
-        <FiltroCursos>{catalogo.filter((c) => c.kind !== 'regalo').map((c) => <TarjetaCurso key={c.id} c={c} />)}</FiltroCursos>
-      </div>
-    </section>
+    <Pliego
+      id="cursos" lado="der" clase="cu" palabra="Cursos"
+      foto={<FotosCursos>{lista.map((c, i) => <Caratula key={c.id} {...propsCaratula(c)} className={i ? '' : 'on'} sizes="(max-width: 900px) 100vw, 60vw" />)}</FotosCursos>}
+    >
+      <h2 className="pl-t">Cursos y sesiones, en grupo o a solas con Steph</h2>
+      <ul className="cu-lista">
+        {lista.map((c, i) => (
+          <li key={c.id} data-curso={i}>
+            <Link className="cu-mini" href={`/cursos/${c.slug}`} tabIndex={-1} aria-hidden="true"><Caratula {...propsCaratula(c)} sizes="92px" /></Link>
+            <div>
+              <h3><Link href={`/cursos/${c.slug}`}>{nombreProlijo(c.nombre)}</Link></h3>
+              <p>{c.resumen}</p>
+              <p className="cu-meta">{[ROTULO[c.tipo], c.duracion].filter(Boolean).join(' · ')}</p>
+            </div>
+            <Accion c={c} />
+          </li>
+        ))}
+      </ul>
+    </Pliego>
   );
 }
 
 /* ---------- Resto de la portada ---------- */
 
-export function Pasos() {
-  return (
-    <section className="sec pasos" id="pasos">
-      <div className="wrap">
-        <p className="eyebrow">Reservar</p>
-        <h2 style={{ marginTop: 10 }}>Tu lugar en tres pasos</h2>
-        <ol className="steps">{PASOS.map((p) => <li key={p.t}><b>{p.t}</b><span>{p.d}</span></li>)}</ol>
-      </div>
-    </section>
-  );
-}
-
 export function Sobre() {
   return (
-    <section className="sec about" id="steph">
-      <div className="wrap about-in">
-        <div className="arch"><Image src="/img/steph.jpg" alt="Steph sosteniendo un abanico de colores frente a su perchero" fill sizes="(max-width:980px) 380px, 440px" style={{ objectFit: 'cover', objectPosition: '30% 50%' }} /></div>
-        <div>
-          <p className="eyebrow">Sobre Steph</p>
-          <h2>Productora de moda, maquilladora profesional y docente.</h2>
-          <p>Durante más de 10 años trabajé en empresas multinacionales, en áreas de experiencia del cliente, comunicación y liderazgo de equipos. Hoy desarrollo mi propio espacio de imagen personal, maquillaje y formación para mujeres, donde creo y dicto propuestas sobre moda, color e imagen, enfocadas en potenciar la identidad y el estilo propio.</p>
-          <blockquote>“Nos vemos en clase para aprender sobre moda, imagen y color.”</blockquote>
-          <ul className="chips"><li>Facultad de Diseño y Comunicación, UP</li><li>Docente en la Universidad de Palermo</li><li>+10 años en multinacionales</li></ul>
-        </div>
-      </div>
-    </section>
+    <Pliego
+      id="steph" lado="izq" clase="so" palabra="Steph"
+      foto={<Image src="/img/steph.jpg" alt="Steph sosteniendo un abanico de colores frente a su perchero" fill sizes="(max-width: 900px) 100vw, 50vw" style={{ objectFit: 'cover', objectPosition: '42% 20%' }} />}
+    >
+      <h2>Productora de moda, maquilladora profesional y docente.</h2>
+      <p>Durante más de 10 años trabajé en empresas multinacionales, en áreas de experiencia del cliente, comunicación y liderazgo de equipos. Hoy desarrollo mi propio espacio de imagen personal, maquillaje y formación para mujeres, donde creo y dicto propuestas sobre moda, color e imagen, enfocadas en potenciar la identidad y el estilo propio.</p>
+      <ul><li>Docente en la Universidad de Palermo</li><li>Facultad de Diseño y Comunicación, UP</li></ul>
+    </Pliego>
   );
 }
 
 export function Resenas({ aj }: { aj: AjustesPublicos }) {
   return (
-    <section className="sec resenas" id="resenas">
-      <div className="wrap">
-        <p className="eyebrow">Reseñas</p>
-        <h2 style={{ marginTop: 10 }}>Lo que cuentan las alumnas</h2>
-        <div className="rev">{RESENAS.map((r) => <figure key={r.autora}><blockquote>“{r.texto}”</blockquote><figcaption>{r.autora}</figcaption></figure>)}</div>
-        {aj.linkResena && <p className="rev-more"><a href={aj.linkResena} target="_blank" rel="noopener">Ver las más de 110 reseñas en Google →</a></p>}
-      </div>
+    <section className="re" id="resenas">
+      <h2>Más de 110 reseñas en Google</h2>
+      <div className="re-g">{RESENAS.map((r) => <figure key={r.autora}><blockquote>“{r.texto}”</blockquote><figcaption>{r.autora}</figcaption></figure>)}</div>
+      {aj.linkResena && <p><a className="lk" href={aj.linkResena} target="_blank" rel="noopener">Leer todas las reseñas</a></p>}
     </section>
   );
 }
@@ -284,37 +232,30 @@ export function Regalo({ catalogo }: { catalogo: Curso[] }) {
   const g = catalogo.find((c) => c.kind === 'regalo');
   if (!g) return null;
   return (
-    <section className="sec regalo" id="regalo">
-      <div className="wrap regalo-in">
-        <div className="ticket" role="img" aria-label={`Pase al camerino, gift card de ${g.precio} pesos`}>
-          <div className="t-stub">Pase al camerino</div>
-          <div className="t-main"><p className="eyebrow">Gift card</p><h3>Una sesión de maquillaje, color e imagen</h3><p>Automaquillaje + colorimetría, con Steph.</p>
-            <div className="t-price">{peso(g.precio)}{g.precioLista && <s>{peso(g.precioLista)}</s>}</div></div>
-        </div>
-        <div>
-          <p className="eyebrow">Regalá experiencias</p>
-          <h2>Regalá una experiencia para aprender, disfrutar y recordar.</h2>
-          <p>Ideal para cumpleaños, aniversarios, celebraciones especiales o simplemente para sorprender a alguien con un momento único.</p>
-          <ul><li>La recibe por mail, con tu mensaje.</li><li>Vos elegís cuándo se la enviamos.</li><li>Ella elige su fecha cuando quiera.</li></ul>
-          <ReservarBtn slug={g.slug} className="btn dark">Regalar una experiencia</ReservarBtn>
-        </div>
-      </div>
-    </section>
+    <Pliego
+      id="regalo" lado="der" clase="gi" palabra="Regalá"
+      foto={<Image src="/img/revista/telas.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 45vw" style={{ objectFit: 'cover' }} />}
+      encima={<div className="gi-t"><b>Gift card</b><p>Una sesión de maquillaje, color e imagen con Steph.</p></div>}
+    >
+      <h2>Una experiencia para aprender, disfrutar y recordar.</h2>
+      <p>Ideal para cumpleaños, aniversarios o simplemente para sorprender a alguien con un momento único.</p>
+      <ul><li>La recibe por mail, con tu mensaje.</li><li>Vos elegís cuándo se la enviamos.</li><li>Quien la recibe elige su fecha cuando quiera.</li></ul>
+      <div className="gi-b"><ReservarBtn slug={g.slug}>Regalar una experiencia</ReservarBtn><Link className="lk" href={`/cursos/${g.slug}`}>Ver detalle</Link></div>
+    </Pliego>
   );
 }
 
-export function Preguntas({ aj }: { aj: AjustesPublicos }) {
+export function Preguntas() {
   return (
-    <section className="sec faq" id="faq">
-      <div className="wrap faq-in">
-        <div>
-          <p className="eyebrow">Preguntas frecuentes</p>
-          <h2 style={{ marginTop: 10 }}>Antes de reservar</h2>
-          <div className="news"><h3>Inspiración, color y novedades</h3><p>Recibí consejos de colorimetría, tips de maquillaje y nuevas fechas de nuestros encuentros.</p>
-            <Boletin origen="web" ok="Listo, ya estás en la lista." boton="Suscribirme" claro /></div>
-        </div>
-        <div className="acc">{PREGUNTAS.map((x) => <details key={x.q}><summary>{x.q}</summary>{x.a.map((p, i) => <p key={i}>{p === POLITICA ? <>Podés consultar todos los detalles en nuestra <Link href="/politica-de-cambios">Política de cambios y cancelaciones</Link>.</> : p}</p>)}</details>)}</div>
-      </div>
-    </section>
+    <Pliego
+      id="faq" lado="izq" clase="du" palabra="Dudas"
+      encima={(
+        <div className="du-n"><h2>Enterate primero de las fechas nuevas</h2><p>Y recibí consejos de color y maquillaje.</p>
+          <Boletin origen="web" ok="Listo, ya estás en la lista." boton="Sumarme" /></div>
+      )}
+    >
+      <h2 className="pl-t">Antes de reservar</h2>
+      <div className="acc">{PREGUNTAS.map((x, n) => <details key={x.q} open={n === 0}><summary>{x.q}</summary>{x.a.map((p, i) => <p key={i}>{p === POLITICA ? <>Podés consultar todos los detalles en nuestra <Link href="/politica-de-cambios">Política de cambios y cancelaciones</Link>.</> : p}</p>)}</details>)}</div>
+    </Pliego>
   );
 }

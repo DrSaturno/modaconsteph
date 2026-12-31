@@ -5,12 +5,6 @@ export const RESENAS = [
   { autora: 'Brenda Chuquimia', texto: 'Estuve 2 meses aprendiendo con Steph, fue la mejor decisión q tomé, aprendes desde cero sobre colorimetría, técnicas, tips. Ella es muy amable y cálida a la hora de explicar que se nota su pasión, lo transmite; es un buen ambiente donde la energía fluye, muy linda experiencia y con ganas de seguir aprendiendo.' },
 ];
 
-export const PASOS = [
-  { t: 'Elegí tu fecha', d: 'Explorá las próximas fechas y consultá los lugares disponibles en tiempo real.' },
-  { t: 'Reservá online', d: 'Asegurá tu lugar con tarjeta, Mercado Pago o transferencia. Podés abonar el total o dejar una seña.' },
-  { t: 'Recibí todos los detalles', d: 'Te enviaremos la confirmación, los recordatorios y la información necesaria para disfrutar de tu encuentro.' },
-];
-
 /** Marca del párrafo que lleva el link a la Política de cambios (la web lo reemplaza por el texto con el link). */
 export const POLITICA = '{politica}';
 

@@ -141,7 +141,7 @@ export const PALETAS = {
 export type Paleta = keyof typeof PALETAS;
 export const PALETAS_ORDEN = Object.keys(PALETAS) as Paleta[];
 
-/** Fotos listas para usar: archivos de public/img/cursos/<id>.jpg (proporción 10:9). */
+/** Fotos listas para usar: archivos de public/img/revista/<id>.jpg (llevadas a los colores de la marca). */
 export const FOTOS = [
   { id: 'labiales', nombre: 'Labiales y pruebas' },
   { id: 'prendas', nombre: 'Blusa y aros' },
@@ -165,7 +165,7 @@ export type Encuadre = (typeof ENCUADRES)[number]['id'];
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** Una foto se nombra por su id de la galería o por el uuid de una que subió Steph. */
 export const esFotoSubida = (v: string) => UUID.test(v);
-export const urlFoto = (foto: string) => (esFotoSubida(foto) ? `/fotos/${foto}` : `/img/cursos/${foto}.jpg`);
+export const urlFoto = (foto: string) => (esFotoSubida(foto) ? `/fotos/${foto}` : `/img/revista/${foto}.jpg`);
 export const posicionFoto = (e: Encuadre) => ENCUADRES.find((x) => x.id === e)?.pos ?? '50% 50%';
 
 /** Lo que se guarda de cada curso. Título y detalle vacíos = se arman solos. Foto vacía = se ve la ilustración. */

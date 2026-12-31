@@ -7,7 +7,10 @@ import { getAjustesPublicos, getCurso, getSlugs } from '@/lib/catalogo';
 import { huellaCaratula, propsCaratula } from '@/lib/caratula';
 import { cuposTexto, etiquetaFecha, peso } from '@/lib/format';
 import { Caratula } from '@/components/Caratula';
+import { nombreProlijo, palabraCurso } from '@/lib/palabra';
 import { Boletin } from '@/components/sitio/Boletin';
+import { Movimiento } from '@/components/sitio/Movimiento';
+import { Pliego } from '@/components/sitio/Pliego';
 import { VerCurso } from '@/components/sitio/Rastreo';
 import { Lugares, ReservarBtn } from '@/components/sitio/Reservas';
 
@@ -38,23 +41,25 @@ export default async function FichaCurso({ params }: PageProps<'/cursos/[slug]'>
   if (!c) notFound(); // se decide antes de enviar nada, así Google recibe un 404 de verdad
   const rotulo = { presencial: 'Presencial', online: 'Online', '1a1': '1 a 1', regalo: 'Regalo' }[c.tipo];
   const grupal = c.kind === 'fecha';
+  const cara = propsCaratula(c);
+  if (c.kind === 'regalo' && !cara.foto) cara.foto = 'telas'; // la misma tela que la sección "Regalá" de la portada
+  // el único lugar de la web, además del pago, donde se muestra el precio
+  const precio = c.fechas[0]?.precio ?? c.precio;
+  const lista = c.fechas[0] ? c.fechas[0].precioLista : c.precioLista;
   return (
     <main>
       <VerCurso slug={c.slug} nombre={c.nombre} tipo={c.tipo} precio={c.fechas[0]?.precio ?? c.precio} />
-      <section className="hero mini">
-        <div className="wrap hero-ficha">
-          <div>
-            <p className="crumb"><Link href="/#cursos">Cursos y sesiones</Link> / {c.corto}</p>
-            <span className="tag">{rotulo}</span>
-            <h1>{c.nombre}</h1>
-            <p className="lead">{c.resumen}</p>
-            <p style={{ marginTop: 22 }}><CopiarLink url={`${siteUrl()}/cursos/${c.slug}`} titulo={c.nombre} /></p>
-          </div>
-          <Caratula {...propsCaratula(c)} className="cv-ficha" sizes="(max-width: 980px) 440px, 470px" prioridad />
-        </div>
-      </section>
+      <Pliego
+        lado="izq" clase="fi" palabra={palabraCurso(c)}
+        foto={<Caratula {...cara} sizes="(max-width: 900px) 100vw, 55vw" prioridad />}
+      >
+        <p className="crumb"><Link href="/#cursos">Todos los cursos</Link> · {rotulo}</p>
+        <h1>{nombreProlijo(c.nombre)}</h1>
+        <p className="lead">{c.resumen}</p>
+        <div className="fi-b"><a className="btn" href="#reservar">{c.kind === 'consulta' ? 'Pedir entrevista' : grupal || c.fechas.length ? 'Ver fechas y precio' : 'Ver precio'}</a><CopiarLink url={`${siteUrl()}/cursos/${c.slug}`} titulo={c.nombre} className="btn ghost" /></div>
+      </Pliego>
       <section className="pagina">
-        <div className="wrap ficha">
+        <div className="ficha">
           <div>
             <h2>De qué se trata</h2>
             <p>{c.descripcion || c.resumen}</p>
@@ -65,10 +70,10 @@ export default async function FichaCurso({ params }: PageProps<'/cursos/[slug]'>
             <ul><li>Duración: {c.duracion}</li><li>Dónde: {c.lugar}</li>{c.queTraer && <li>Qué traer: {c.queTraer}</li>}</ul>
             {aj.politicaCambios && <><h2>Cambios y cancelaciones</h2><p>{aj.politicaCambios}</p></>}
           </div>
-          <aside className="ficha-lado" aria-label="Reservar">
+          <aside className="ficha-lado" id="reservar" aria-label="Reservar">
             <div className="lado-card">
               <h3>{c.kind === 'consulta' ? 'Empezá con una entrevista' : c.kind === 'regalo' ? 'Regalá esta experiencia' : 'Reservá tu lugar'}</h3>
-              {c.precio && <p><span style={{ fontSize: 13, color: 'var(--suave)' }}>{c.precioLista && <s>{peso(c.precioLista)} </s>}</span><b style={{ fontFamily: 'var(--f-head)', fontSize: 30 }}>{peso(c.fechas[0]?.precio ?? c.precio)}</b></p>}
+              {precio && <p className="lado-precio">{lista && <s>{peso(lista)}</s>}<b>{peso(precio)}</b></p>}
               {grupal || c.kind === 'slot' ? (
                 c.fechas.length ? (
                   <>
@@ -95,6 +100,7 @@ export default async function FichaCurso({ params }: PageProps<'/cursos/[slug]'>
           </aside>
         </div>
       </section>
+      <Movimiento />
     </main>
   );
 }
