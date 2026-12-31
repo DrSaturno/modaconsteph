@@ -141,7 +141,7 @@ export function Portada({ catalogo }: { catalogo: Curso[] }) {
   return (
     <Pliego
       id="fechas" lado="izq" clase="po" palabra={mes ? cap(mes) : 'Pronto'}
-      foto={<Image src="/img/revista/labios.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 47vw" style={{ objectFit: 'cover', objectPosition: '40% 60%' }} loading="eager" fetchPriority="high" />}
+      foto={<Image src="/img/revista/portada.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 47vw" className="po-foto" loading="eager" fetchPriority="high" />}
       encima={<h1>Maquillarte sabiendo lo que hacés.</h1>}
     >
       <h2 className="pl-t">{mes ? `Fechas de ${mes}${delMes.every((x) => x.curso.tipo === 'presencial') ? ' en el estudio de Belgrano' : ''}` : 'Estamos armando el calendario'}</h2>

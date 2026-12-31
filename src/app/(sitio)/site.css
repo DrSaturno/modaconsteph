@@ -60,6 +60,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 /* portada: el mes */
 .po{min-height:max(720px,calc(100svh - 74px))}
 /* un velo abajo de la foto, para que la frase blanca se lea siempre */
+.po-foto{object-fit:cover;object-position:50% 25%}
 .po .pl-foto::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(transparent 55%,color-mix(in srgb,var(--grafito) 60%,transparent))}
 .po h1{position:absolute;z-index:2;left:var(--margen);bottom:46px;width:min(430px,36vw);color:#FFFFFF;font-size:clamp(32px,3.3vw,50px);text-shadow:0 2px 8px color-mix(in srgb,var(--grafito) 45%,transparent)}
 .fe{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:16px;align-items:center;padding:20px 0;border-top:1.5px solid var(--rosa-claro)}
@@ -247,6 +248,7 @@ footer{background:var(--borgona);color:var(--rosa-claro);padding:64px var(--marg
   .pl .pl-foto{position:relative;width:100%;height:var(--alto)}
   .pl .pl-tx{margin:0;width:auto;padding:26px 20px 54px}
   .po{--alto:430px}
+  .po-foto{object-position:50% 10%}
   .po .pl-foto::after{background:linear-gradient(color-mix(in srgb,var(--grafito) 38%,transparent),transparent 70%)}
   .po h1{left:20px;top:28px;bottom:auto;width:min(300px,calc(100vw - 40px));font-size:34px}
   .fe{grid-template-columns:56px minmax(0,1fr);gap:8px 12px;padding:18px 0}.fe>b{font-size:38px}.fe>b.fe-1a1{font-size:22px}.fe h3{font-size:18px}
@@ -275,3 +277,5 @@ footer{background:var(--borgona);color:var(--rosa-claro);padding:64px var(--marg
   #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 }
 @media (prefers-reduced-motion:reduce){.btn,.cu-cara,.cu-lista h3{transition:none}html{scroll-behavior:auto}}
+/* en tablet la foto de portada queda apaisada: baja el encuadre para que entre la cara */
+@media (min-width:600px) and (max-width:900px){.po-foto{object-position:50% 32%}}
